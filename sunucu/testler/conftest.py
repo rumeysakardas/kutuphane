@@ -60,3 +60,31 @@ def uye(giris):
 @pytest.fixture
 def kutuphaneci(giris):
     return giris("kutuphaneci", rol="kutuphaneci")
+
+
+@pytest.fixture
+def kitap_ekle(istemci, kutuphaneci):
+    """Verilen barkodlarla bir kitap oluşturur, ayrıntısını döner."""
+    sayac = 0
+
+    def _ekle(*barkodlar: str, kategori: str = "Bilgisayar", baslik: str = "Kitap"):
+        nonlocal sayac
+        sayac += 1
+        veri = {
+            "baslik": baslik,
+            "yazar": "Yazar",
+            "isbn": f"978{sayac:010d}",
+            "yayinYili": 2020,
+            "kategori": kategori,
+        }
+        cevap = istemci.post("/kitaplar", json=veri, headers=kutuphaneci)
+        assert cevap.status_code == 201
+        yol = f"/kitaplar/{cevap.json()['id']}"
+        for barkod in barkodlar:
+            sonuc = istemci.post(
+                f"{yol}/nushalar", json={"barkod": barkod}, headers=kutuphaneci
+            )
+            assert sonuc.status_code == 201
+        return istemci.get(yol).json()
+
+    return _ekle

@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.ayarlar import ayarlar
-from app.rotalar import auth
+from app.rotalar import auth, kitaplar
 from app.veritabani import Base, engine
 
 
@@ -24,6 +24,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth.router)
+app.include_router(kitaplar.router)
 
 
 @app.get("/saglik")
