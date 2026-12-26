@@ -1,5 +1,62 @@
-"""Testler gerçek .env dosyasına ihtiyaç duymaz."""
+"""Ortak test araçları. Her test boş, bellek içi bir veritabanıyla başlar."""
 import os
 
 os.environ["SECRET_KEY"] = "yalnizca-testler-icin-uzun-bir-anahtar"
 os.environ["VERITABANI_URL"] = "sqlite://"
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from app.guvenlik import sifre_ozetle
+from app.main import app
+from app.orm_modeller import Kullanici
+from app.veritabani import Base, get_db
+
+SIFRE = "deneme-sifre"
+SIFRE_OZETI = sifre_ozetle(SIFRE)
+
+
+@pytest.fixture
+def db():
+    motor = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(motor)
+    with Session(motor) as oturum:
+        yield oturum
+    motor.dispose()
+
+
+@pytest.fixture
+def istemci(db):
+    app.dependency_overrides[get_db] = lambda: db
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def giris(db, istemci):
+    """giris("ayse") -> o kullanıcının Authorization başlığı."""
+
+    def _giris(ad: str, rol: str = "uye") -> dict[str, str]:
+        db.add(Kullanici(kullanici_adi=ad, sifre_ozeti=SIFRE_OZETI, rol=rol))
+        db.commit()
+        cevap = istemci.post("/auth/token", data={"username": ad, "password": SIFRE})
+        return {"Authorization": f"Bearer {cevap.json()['access_token']}"}
+
+    return _giris
+
+
+@pytest.fixture
+def uye(giris):
+    return giris("ayse")
+
+
+@pytest.fixture
+def kutuphaneci(giris):
+    return giris("kutuphaneci", rol="kutuphaneci")
