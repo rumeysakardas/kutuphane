@@ -1,0 +1,10 @@
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+# Gizli bilgi ve veritabanı
+.env
+*.db
+# Node
+node_modules/
+dist/
