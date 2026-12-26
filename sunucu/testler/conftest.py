@@ -4,37 +4,48 @@ import os
 os.environ["SECRET_KEY"] = "yalnizca-testler-icin-uzun-bir-anahtar"
 os.environ["VERITABANI_URL"] = "sqlite://"
 
+import bcrypt
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.guvenlik import sifre_ozetle
 from app.main import app
 from app.orm_modeller import Kullanici
 from app.veritabani import Base, get_db
 
 SIFRE = "deneme-sifre"
-SIFRE_OZETI = sifre_ozetle(SIFRE)
+# En düşük bcrypt maliyeti: testler hızlı kalsın
+SIFRE_OZETI = bcrypt.hashpw(SIFRE.encode(), bcrypt.gensalt(rounds=4)).decode()
 
 
 @pytest.fixture
-def db():
+def motor():
     motor = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
     Base.metadata.create_all(motor)
-    with Session(motor) as oturum:
-        yield oturum
+    yield motor
     motor.dispose()
 
 
 @pytest.fixture
-def istemci(db):
-    app.dependency_overrides[get_db] = lambda: db
+def db(motor):
+    """Testin veritabanına doğrudan bakabilmesi için."""
+    with Session(motor) as oturum:
+        yield oturum
+
+
+@pytest.fixture
+def istemci(motor):
+    def test_db():  # gerçek get_db gibi: her istek için yeni oturum
+        with Session(motor) as oturum:
+            yield oturum
+
+    app.dependency_overrides[get_db] = test_db
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -88,3 +99,15 @@ def kitap_ekle(istemci, kutuphaneci):
         return istemci.get(yol).json()
 
     return _ekle
+
+
+@pytest.fixture
+def odunc_ver(istemci, kutuphaneci):
+    """Kütüphaneci olarak ödünç verir, ham cevabı döner."""
+
+    def _ver(nusha_id: int, uye_basligi: dict[str, str]):
+        uye_id = istemci.get("/auth/ben", headers=uye_basligi).json()["id"]
+        veri = {"nushaId": nusha_id, "kullaniciId": uye_id}
+        return istemci.post("/oduncler", json=veri, headers=kutuphaneci)
+
+    return _ver
