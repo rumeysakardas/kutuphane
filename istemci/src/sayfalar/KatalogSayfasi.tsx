@@ -16,11 +16,16 @@ export function KatalogSayfasi() {
   const sayfa = Math.max(1, Math.trunc(Number(parametreler.get('sayfa'))) || 1);
 
   // URLSearchParams "&" gibi karakterleri doğru kodlar
-  const sorgu = new URLSearchParams({ sayfa: String(sayfa), boyut: String(BOYUT) });
-  if (kategori) sorgu.set('kategori', kategori);
-  if (q) sorgu.set('q', q);
+  const suzgec = new URLSearchParams();
+  if (kategori) suzgec.set('kategori', kategori);
+  if (q) suzgec.set('q', q);
+  const sorgu = new URLSearchParams(suzgec);
+  sorgu.set('sayfa', String(sayfa));
+  sorgu.set('boyut', String(BOYUT));
 
   const kitaplar = useYukle<Kitap[]>(`/kitaplar?${sorgu}`);
+  const sayi = useYukle<{ toplam: number }>(`/kitaplar/sayi?${suzgec}`);
+  const sonSayfa = Math.max(1, Math.ceil((sayi.veri?.toplam ?? 0) / BOYUT));
   const kategoriler = useYukle<string[]>('/kitaplar/kategoriler');
 
   function suz(yeni: { kategori?: string; q?: string; sayfa?: number }) {
@@ -66,10 +71,13 @@ export function KatalogSayfasi() {
             <button type="button" disabled={sayfa === 1} onClick={() => suz({ sayfa: sayfa - 1 })}>
               Önceki
             </button>
-            <span>Sayfa {sayfa}</span>
+            <span>
+              Sayfa {sayfa}
+              {sayi.veri && ` / ${sonSayfa}`}
+            </span>
             <button
               type="button"
-              disabled={kitaplar.veri.length < BOYUT}
+              disabled={sayfa >= sonSayfa}
               onClick={() => suz({ sayfa: sayfa + 1 })}
             >
               Sonraki

@@ -56,6 +56,10 @@ class KitapCikti(KitapGirdi):
     raftaki_sayisi: int
 
 
+class KitapSayisi(TabanModel):
+    toplam: int
+
+
 class NushaGirdi(TabanModel):
     barkod: str = Field(min_length=1, max_length=40)
 

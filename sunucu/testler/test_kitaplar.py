@@ -94,4 +94,25 @@ def test_metin_aramasi(istemci, kitap_ekle):
     bulunan = istemci.get("/kitaplar", params={"q": "python"}).json()
     assert [k["baslik"] for k in bulunan] == ["Python ile Programlama"]
     assert istemci.get("/kitaplar", params={"q": "%"}).json() == []
+
+
+def test_arama_turkce_buyuk_kucuk_harfi_esler(istemci, kitap_ekle):
+    kitap_ekle(baslik="İnce Şiirler IŞIK")
+    for q in ("ince", "İNCE", "ŞİİR", "şiir", "ışık", "Işık"):
+        assert len(istemci.get("/kitaplar", params={"q": q}).json()) == 1, q
+
+
+def test_kitap_sayisi_ayni_suzgeci_kullanir(istemci, kitap_ekle):
+    for _ in range(3):
+        kitap_ekle(kategori="Roman", baslik="Deniz")
+    kitap_ekle(kategori="Tarih")
+
+    def toplam(**sorgu):
+        return istemci.get("/kitaplar/sayi", params=sorgu).json()["toplam"]
+
+    assert (toplam(), toplam(kategori="Roman"), toplam(q="deniz")) == (4, 3, 3)
+    assert toplam(q="yok") == 0
+
+
+def test_arama_uzunlugu_sinirlidir(istemci):
     assert istemci.get("/kitaplar", params={"q": "a" * 101}).status_code == 422

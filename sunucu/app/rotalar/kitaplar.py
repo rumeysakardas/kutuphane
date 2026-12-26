@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -8,12 +8,13 @@ from app.modeller import (
     KitapCikti,
     KitapDetayCikti,
     KitapGirdi,
+    KitapSayisi,
     NushaCikti,
     NushaGirdi,
     NushaGuncelle,
 )
 from app.orm_modeller import Kitap, Nusha
-from app.veritabani import get_db
+from app.veritabani import arama_metni, get_db
 
 router = APIRouter(tags=["Katalog"])
 YALNIZ_KUTUPHANECI = [Depends(kutuphaneci_gerekli)]
@@ -42,6 +43,22 @@ def kaydet(db: Session, cakisma_mesaji: str) -> None:
         raise HTTPException(status_code=409, detail=cakisma_mesaji) from None
 
 
+def suz(stmt: Select, kategori: str | None, q: str | None) -> Select:
+    """Liste ve toplam sayı aynı süzgeci kullansın diye tek yerdedir."""
+    if kategori:
+        stmt = stmt.where(Kitap.kategori == kategori)
+    if q:
+        aranan = arama_metni(q)
+        # autoescape: kullanıcının yazdığı % ve _ joker sayılmaz
+        stmt = stmt.where(
+            or_(
+                func.arama_metni(Kitap.baslik).contains(aranan, autoescape=True),
+                func.arama_metni(Kitap.yazar).contains(aranan, autoescape=True),
+            )
+        )
+    return stmt
+
+
 @router.get("/kitaplar", response_model=list[KitapCikti])
 def kitaplari_listele(
     kategori: str | None = None,
@@ -51,22 +68,22 @@ def kitaplari_listele(
     db: Session = Depends(get_db),
 ):
     # selectinload: her kitabın nüshaları için ayrı sorgu atılmasını önler
-    stmt = select(Kitap).options(selectinload(Kitap.nushalar))
-    if kategori:
-        stmt = stmt.where(Kitap.kategori == kategori)
-    if q:
-        # autoescape: kullanıcının yazdığı % ve _ joker sayılmaz
-        stmt = stmt.where(
-            or_(
-                Kitap.baslik.contains(q, autoescape=True),
-                Kitap.yazar.contains(q, autoescape=True),
-            )
-        )
+    stmt = suz(select(Kitap).options(selectinload(Kitap.nushalar)), kategori, q)
     stmt = stmt.order_by(Kitap.id).limit(boyut).offset((sayfa - 1) * boyut)
     return db.execute(stmt).scalars().all()
 
 
-# Sabit yol, /kitaplar/{kitap_id}'den ÖNCE tanımlanmalı; yoksa 422 döner
+# Sabit yollar /kitaplar/{kitap_id}'den ÖNCE tanımlanmalı; yoksa 422 döner
+@router.get("/kitaplar/sayi", response_model=KitapSayisi)
+def kitap_sayisi(
+    kategori: str | None = None,
+    q: str | None = Query(default=None, max_length=100),
+    db: Session = Depends(get_db),
+):
+    stmt = suz(select(func.count()).select_from(Kitap), kategori, q)
+    return KitapSayisi(toplam=db.scalar(stmt) or 0)
+
+
 @router.get("/kitaplar/kategoriler", response_model=list[str])
 def kategorileri_listele(db: Session = Depends(get_db)):
     stmt = select(Kitap.kategori).distinct().order_by(Kitap.kategori)
