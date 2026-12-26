@@ -8,7 +8,7 @@ code,pre{font-family:Consolas,monospace;font-size:9pt}pre{background:#f1f4f3;pad
 figure{margin:8pt 0 12pt;break-inside:avoid}figure img{width:100%;border:1px solid #ccd5d1}figcaption{font-size:9pt;color:#56655f;margin-top:3pt}
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:12pt}.meta{color:#56655f;margin-bottom:14pt}
 svg text{font:12px "Segoe UI",sans-serif;fill:#1d2b27}svg .b{font-weight:600}svg rect{fill:#fff;stroke:#0f5f4c}svg path{stroke:#56655f;fill:none}
-tr{break-inside:avoid} img{max-height:88mm;width:auto;max-width:100%}</style>
+tr{break-inside:avoid} figure img,img{max-height:88mm;width:auto!important;height:auto!important;max-width:100%}</style>
 <h1>Kampüs Kütüphanesi Ödünç ve Rezervasyon Sistemi</h1>
 <p class="meta">Web Programlama (IST4017), 2026–2027 Güz, Proje 1<br>Rümeysa Kardaş, 439221</p>
 
@@ -95,7 +95,7 @@ istemci/src/  api/  context/  hooks/  bilesenler/  sayfalar/</pre>
 <figure><img src="ekranlar/5-hata-409.png"><figcaption>Şekil 5. Kütüphaneci paneli; ödünçteki nüsha yeniden verilmek istenince 409 mesajı.</figcaption></figure>
 <figure><img src="ekranlar/2-kitap-detay.png"><figcaption>Şekil 6. Kitap ayrıntısı; aynı kitap için ikinci rezervasyon 409 döner.</figcaption></figure>
 
-<h2>8. Test özeti</h2>
+<h2 style="break-before:page">8. Test özeti</h2>
 <p>43 pytest testinin tamamı geçmektedir. TypeScript tip denetimi (<code>npx tsc --noEmit</code>) ve derleme hatasızdır.</p>
 <table><tr><th>Dosya<th>Test<th>Kapsam
 <tr><td>test_auth.py<td>6<td>Kayıt, giriş, bozuk ve süresi dolmuş token
