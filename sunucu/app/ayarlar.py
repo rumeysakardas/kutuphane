@@ -9,6 +9,8 @@ class Ayarlar(BaseSettings):
     veritabani_url: str = "sqlite:///./kutuphane.db"
     cors_kaynagi: str = "http://localhost:5173"
     token_suresi_dakika: int = 60
+    giris_siniri: int = 5  # pencere içinde izin verilen hatalı giriş
+    giris_penceresi_saniye: int = 60
 
 
 ayarlar = Ayarlar()

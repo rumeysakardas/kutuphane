@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.bagimliliklar import mevcut_kullanici
 from app.guvenlik import sifre_dogrula, sifre_ozetle, token_uret
+from app.guvenlik_katmani import giris_sinirini_denetle, hatali_giris_kaydet
 from app.modeller import KayitGirdi, KullaniciCikti, TokenCikti
 from app.orm_modeller import Kullanici
 from app.veritabani import get_db
@@ -32,13 +33,20 @@ def kayit(veri: KayitGirdi, db: Session = Depends(get_db)) -> Kullanici:
     return kullanici
 
 
-@router.post("/token", response_model=TokenCikti)
+@router.post(
+    "/token",
+    response_model=TokenCikti,
+    dependencies=[Depends(giris_sinirini_denetle)],
+)
 def token(
-    form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)
+    request: Request,
+    form: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db),
 ) -> TokenCikti:
     stmt = select(Kullanici).where(Kullanici.kullanici_adi == form.username)
     kullanici = db.execute(stmt).scalar_one_or_none()
     if kullanici is None or not sifre_dogrula(form.password, kullanici.sifre_ozeti):
+        hatali_giris_kaydet(request)
         # Hangisinin yanlış olduğu bilerek söylenmez
         raise HTTPException(
             status_code=401,

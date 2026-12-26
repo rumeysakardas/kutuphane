@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.ayarlar import ayarlar
+from app.guvenlik_katmani import guvenlik_basliklari
 from app.rotalar import auth, kitaplar, oduncler, rezervasyonlar
 from app.veritabani import Base, engine
 
@@ -23,6 +24,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.middleware("http")(guvenlik_basliklari)
 app.include_router(auth.router)
 app.include_router(kitaplar.router)
 app.include_router(oduncler.router)

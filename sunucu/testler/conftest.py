@@ -11,6 +11,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.guvenlik_katmani import sayaclari_sifirla
 from app.main import app
 from app.orm_modeller import Kullanici
 from app.veritabani import Base, get_db
@@ -46,6 +47,7 @@ def istemci(motor):
             yield oturum
 
     app.dependency_overrides[get_db] = test_db
+    sayaclari_sifirla()
     yield TestClient(app)
     app.dependency_overrides.clear()
 
