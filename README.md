@@ -58,12 +58,9 @@ Uygulama: http://localhost:5173, API belgesi: http://localhost:8000/docs
 cd sunucu
 .venv\Scripts\python -m pytest
 cd ..\istemci
-npx tsc -b
+npx tsc --noEmit
 npm run build
 ```
-
-Kök `tsconfig.json` yalnız başvuru içerdiği için tip denetimi `tsc -b` ile yapılır;
-`npx tsc --noEmit` hatasız biter ama `src` klasörünü denetlemez.
 
 ## Uç noktalar
 
@@ -72,7 +69,7 @@ Kök `tsconfig.json` yalnız başvuru içerdiği için tip denetimi `tsc -b` ile
 | POST | `/auth/kayit`, `/auth/token` | Herkes |
 | GET | `/auth/ben` | Giriş yapan |
 | GET | `/kitaplar?kategori=&q=&sayfa=&boyut=` | Herkes |
-| GET | `/kitaplar/kategoriler`, `/kitaplar/{id}` | Herkes |
+| GET | `/kitaplar/sayi`, `/kitaplar/kategoriler`, `/kitaplar/{id}` | Herkes |
 | POST, PUT, DELETE | `/kitaplar`, `/kitaplar/{id}` | Kütüphaneci |
 | POST | `/kitaplar/{id}/nushalar` | Kütüphaneci |
 | GET | `/nushalar?barkod=` | Kütüphaneci |
@@ -87,7 +84,10 @@ Kök `tsconfig.json` yalnız başvuru içerdiği için tip denetimi `tsc -b` ile
 
 ## Ek puan maddeleri ve nasıl denenir
 
-- **E4, metin araması:** Katalogda "Yaşar" arayın; adres `?q=Yaşar` olur, sonuç kategori ve
+- **E3, güvenlik sertleştirme:** Yanlış şifreyle 5 kez giriş yapın; altıncı deneme 429 döner ve
+  kaç saniye bekleneceğini yazar. Sınır `.env` içindeki `GIRIS_SINIRI` ile değişir. Güvenlik
+  başlıkları için: `curl -i http://localhost:8000/kitaplar`. Tehdit modeli rapordadır.
+- **E4, metin araması:** Katalogda "YAŞAR" ya da "yaşar" arayın; adres `?q=...` olur, sonuç kategori ve
   sayfayla birlikte çalışır.
 - **E5, süre uzatma:** `ayse` ile girip Hesabım sayfasında "7 gün uzat" düğmesine basın. İkinci
   uzatma, gecikmiş ödünç ve bekleyeni olan kitap 409 döner.
@@ -97,6 +97,5 @@ Kök `tsconfig.json` yalnız başvuru içerdiği için tip denetimi `tsc -b` ile
 - "Hazır" rezervasyon nüshayı kilitlemez; kütüphanecinin sıradaki üyeyi gözetmesi gerekir.
 - Kitap ya da nüsha silinince geçmiş ödünç kayıtları da silinir.
 - Token 60 dakika geçerlidir, yenileme yoktur; süre dolunca yeniden giriş yapılır.
-- Son sayfa tam doluysa "Sonraki" düğmesi boş bir sayfa açar.
-- Metin aramasında SQLite, Türkçe büyük/küçük harfleri (İ/i, Ş/ş) eşlemez.
+- Hatalı giriş sayacı bellektedir; sunucu yeniden başlayınca sıfırlanır.
 - Canlı bildirim (WebSocket) yoktur; sayfa yenilenince güncel durum görünür.

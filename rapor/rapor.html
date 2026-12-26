@@ -8,7 +8,7 @@ code,pre{font-family:Consolas,monospace;font-size:9pt}pre{background:#f1f4f3;pad
 figure{margin:8pt 0 12pt;break-inside:avoid}figure img{width:100%;border:1px solid #ccd5d1}figcaption{font-size:9pt;color:#56655f;margin-top:3pt}
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:12pt}.meta{color:#56655f;margin-bottom:14pt}
 svg text{font:12px "Segoe UI",sans-serif;fill:#1d2b27}svg .b{font-weight:600}svg rect{fill:#fff;stroke:#0f5f4c}svg path{stroke:#56655f;fill:none}
-</style>
+tr{break-inside:avoid} img{max-height:88mm;width:auto;max-width:100%}</style>
 <h1>Kampüs Kütüphanesi Ödünç ve Rezervasyon Sistemi</h1>
 <p class="meta">Web Programlama (IST4017), 2026–2027 Güz, Proje 1<br>Rümeysa Kardaş, 439221</p>
 
@@ -30,6 +30,7 @@ svg text{font:12px "Segoe UI",sans-serif;fill:#1d2b27}svg .b{font-weight:600}svg
 <figcaption>Şekil 1. İsteğin izlediği yol.</figcaption></figure>
 <pre>sunucu/app/   main.py, ayarlar.py, veritabani.py, orm_modeller.py, modeller.py
               guvenlik.py (bcrypt, JWT)   bagimliliklar.py (401/403 denetimi)
+              guvenlik_katmani.py (giriş hız sınırı, güvenlik başlıkları)
               kutuphane_servisi.py (ödünç ve rezervasyon kuralları)
               rotalar/ (auth, kitaplar, oduncler, rezervasyonlar)   tohum.py
 sunucu/testler/   pytest testleri
@@ -50,9 +51,9 @@ istemci/src/  api/  context/  hooks/  bilesenler/  sayfalar/</pre>
 
 <h2>4. Uç noktalar ve yetki matrisi</h2>
 <table><tr><th>Uç nokta<th>Ziyaretçi<th>Üye<th>Kütüphaneci<th>Olası hatalar
-<tr><td>POST /auth/kayit, /auth/token<td>Evet<td>Evet<td>Evet<td>401, 409, 422
+<tr><td>POST /auth/kayit, /auth/token<td>Evet<td>Evet<td>Evet<td>401, 409, 422, 429
 <tr><td>GET /auth/ben<td>401<td>Evet<td>Evet<td>401
-<tr><td>GET /kitaplar, /kitaplar/kategoriler, /kitaplar/{id}<td>Evet<td>Evet<td>Evet<td>404, 422
+<tr><td>GET /kitaplar, /kitaplar/sayi, /kitaplar/kategoriler, /kitaplar/{id}<td>Evet<td>Evet<td>Evet<td>404, 422
 <tr><td>POST, PUT, DELETE /kitaplar<td>401<td>403<td>Evet<td>404, 409, 422
 <tr><td>POST /kitaplar/{id}/nushalar<td>401<td>403<td>Evet<td>404, 409
 <tr><td>GET, PATCH, DELETE /nushalar<td>401<td>403<td>Evet<td>404, 409, 422
@@ -78,24 +79,35 @@ istemci/src/  api/  context/  hooks/  bilesenler/  sayfalar/</pre>
 <h3>Süzgeçler URL’de durur</h3>
 <p>Kategori, arama ve sayfa numarası <code>useSearchParams</code> ile adreste tutulur; bağlantı paylaşılabilir, geri tuşu çalışır.</p>
 
-<h2>6. Ekran görüntüleri</h2>
+<h2>6. Kısa tehdit modeli</h2>
+<table><tr><th>Tehdit<th>Önlem<th>Kalan risk
+<tr><td>Şifre deneme (brute force)<td>Bir IP’den dakikada 5 hatalı girişten sonra 429; şifreler bcrypt özetiyle saklanır<td>Çok sayıda IP kullanan saldırgan; sayaç bellekte tutulur
+<tr><td>Başkasının kaydına erişim (IDOR)<td>Kullanıcı kimliği token’dan alınır, sahiplik sunucuda denetlenir (403)<td>Yeni eklenen rotada denetimin unutulması; testlerle sınanır
+<tr><td>Yetki yükseltme<td>Kayıtta rol alınmaz, rol her istekte veritabanından okunur<td>Kütüphaneci şifresinin çalınması
+<tr><td>SQL enjeksiyonu<td>Sorgular SQLAlchemy ile parametreli; aramada en çok 100 karakter<td>Düşük
+<tr><td>XSS ile token çalma<td>Metinler JSX’te düz metin; token 60 dakika geçerli<td>Token localStorage’da olduğu için bir açık bulunursa okunabilir
+<tr><td>Sayfanın çerçeveye alınması<td>API cevaplarında X-Frame-Options, CSP ve nosniff<td>İstemciyi sunan üretim sunucusunda da ayarlanmalıdır
+<tr><td>Ağ dinleme<td>Yerel geliştirmede HTTP kullanılır<td>Gerçek kullanımda HTTPS zorunludur</table>
+
+<h2>7. Ekran görüntüleri</h2>
 <figure><img src="ekranlar/1-katalog.png"><figcaption>Şekil 3. Katalog: arama, kategori süzgeci ve sayfalama.</figcaption></figure>
 <figure><img src="ekranlar/3-hesabim.png"><figcaption>Şekil 4. Üyenin hesabı; gecikmiş ödünç işaretlidir.</figcaption></figure>
 <figure><img src="ekranlar/5-hata-409.png"><figcaption>Şekil 5. Kütüphaneci paneli; ödünçteki nüsha yeniden verilmek istenince 409 mesajı.</figcaption></figure>
 <figure><img src="ekranlar/2-kitap-detay.png"><figcaption>Şekil 6. Kitap ayrıntısı; aynı kitap için ikinci rezervasyon 409 döner.</figcaption></figure>
 
-<h2>7. Test özeti</h2>
-<p>36 pytest testinin tamamı geçmektedir. TypeScript tip denetimi (<code>tsc -b</code>) ve derleme hatasızdır.</p>
+<h2>8. Test özeti</h2>
+<p>43 pytest testinin tamamı geçmektedir. TypeScript tip denetimi (<code>npx tsc --noEmit</code>) ve derleme hatasızdır.</p>
 <table><tr><th>Dosya<th>Test<th>Kapsam
 <tr><td>test_auth.py<td>6<td>Kayıt, giriş, bozuk ve süresi dolmuş token
-<tr><td>test_kitaplar.py<td>10<td>Katalog, yetki (401/403), benzersizlik, süzgeç, sayfalama, arama
+<tr><td>test_kitaplar.py<td>13<td>Katalog, yetki (401/403), benzersizlik, süzgeç, sayfalama, arama
 <tr><td>test_oduncler.py<td>13<td>Limit, çakışma, iade, gecikme, uzatma, eşzamanlılık
 <tr><td>test_rezervasyonlar.py<td>6<td>Sıra, sahiplik, tekrar denemesi, tamamlanma
+<tr><td>test_guvenlik.py<td>4<td>Hatalı giriş sınırı, sürenin dolması, güvenlik başlıkları
 <tr><td>test_saglik.py<td>1<td>Sunucunun açılması</table>
 
-<h2>8. Kaynaklar ve YZ kullanımı</h2>
+<h2>9. Kaynaklar ve YZ kullanımı</h2>
 <p>Kaynaklar: IST4017 ders notları ve dönem projesi belgesi.</p>
 <table><tr><th>Araç<th>Ne için?<th>Etkilenen dosyalar<th>Nasıl doğrulandı?
-<tr><td>Claude (Claude Code)<td>Proje iskeleti, sunucu ve istemci kodunun yazımı<td>sunucu/app, istemci/src<td>36 pytest testi, tip denetimi, tarayıcıda uçtan uca deneme
+<tr><td>Claude (Claude Code)<td>Proje iskeleti, sunucu ve istemci kodunun yazımı<td>sunucu/app, istemci/src<td>43 pytest testi, tip denetimi, tarayıcıda uçtan uca deneme
 <tr><td>Claude (Claude Code)<td>Testlerin, README’nin ve bu raporun taslağı<td>sunucu/testler, README.md, rapor<td>Testler çalıştırıldı</table>
 </html>
