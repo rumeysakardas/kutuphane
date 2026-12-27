@@ -1,4 +1,4 @@
-"""Ödünç, talep ve rezervasyon iş kuralları.
+"""Ödünç ve rezervasyon iş kuralları.
 
 Yazan her metot önce yazma kilidini alır: denetim ile kayıt aynı transaction
 içindedir, eşzamanlı iki istek sıraya girer. HTTPException fırlatılırsa commit
@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modeller import OduncGirdi
-from app.orm_modeller import Kitap, Kullanici, Nusha, Odunc, Rezervasyon, Talep
+from app.orm_modeller import Kitap, Kullanici, Nusha, Odunc, Rezervasyon
 
 ODUNC_SURESI = timedelta(days=14)
 UZATMA_SURESI = timedelta(days=7)
@@ -70,6 +70,35 @@ class KutuphaneServisi:
             raise HTTPException(status_code=404, detail="Üye bulunamadı")
         return self._odunc_kaydet(nusha, uye)
 
+    def odunc_al(self, kitap_id: int, uye: Kullanici) -> Odunc:
+        """Self servis: üye raftaki kitabı kendisi alır, uygun nüshayı sistem seçer."""
+        self._yazma_kilidi()
+        kitap = self.db.get(Kitap, kitap_id)
+        if kitap is None:
+            raise HTTPException(status_code=404, detail="Kitap bulunamadı")
+        if any(
+            o.durum == "aktif" and o.kullanici_id == uye.id
+            for nusha in kitap.nushalar
+            for o in nusha.oduncler
+        ):
+            raise HTTPException(status_code=409, detail="Bu kitap zaten sizde")
+        raftakiler = [n for n in kitap.nushalar if n.durum == "rafta"]
+        if not raftakiler:
+            raise HTTPException(
+                status_code=409, detail="Rafta nüsha yok, rezervasyon yapabilirsiniz"
+            )
+        # Sırası gelen üyelere ayrılan nüshaları başkası alamaz
+        ayrilan = sum(
+            1
+            for rez in kitap.rezervasyonlar
+            if rez.durum == "hazir" and rez.kullanici_id != uye.id
+        )
+        if len(raftakiler) <= ayrilan:
+            raise HTTPException(
+                status_code=409, detail="Raftaki nüsha sırası gelen üyeye ayrıldı"
+            )
+        return self._odunc_kaydet(raftakiler[0], uye)
+
     def _odunc_kaydet(self, nusha: Nusha, uye: Kullanici) -> Odunc:
         """Yazma kilidi alınmış olmalı: denetler, kaydeder, commit eder."""
         if nusha.durum != "rafta":
@@ -89,10 +118,6 @@ class KutuphaneServisi:
         rezervasyon = self._aktif_rezervasyon(nusha.kitap_id, uye.id)
         if rezervasyon is not None:
             rezervasyon.durum = "tamamlandi"
-        # Kitap barkodla elden verilse de üyenin bekleyen talebi kapanır
-        talep = self._bekleyen_talep(nusha.kitap_id, uye.id)
-        if talep is not None:
-            talep.durum = "onaylandi"
         try:
             self.db.commit()
         except IntegrityError:
@@ -135,80 +160,6 @@ class KutuphaneServisi:
         odunc.uzatildi = True
         self.db.commit()
         return odunc
-
-    # --- Ödünç talebi ---
-
-    def _bekleyen_talep(self, kitap_id: int, uye_id: int) -> Talep | None:
-        stmt = select(Talep).where(
-            Talep.kitap_id == kitap_id,
-            Talep.kullanici_id == uye_id,
-            Talep.durum == "bekliyor",
-        )
-        return self.db.execute(stmt).scalars().first()
-
-    def _bekleyen_talep_bul(self, talep_id: int) -> Talep:
-        talep = self.db.get(Talep, talep_id)
-        if talep is None:
-            raise HTTPException(status_code=404, detail="Talep bulunamadı")
-        if talep.durum != "bekliyor":
-            raise HTTPException(status_code=409, detail="Talep zaten sonuçlanmış")
-        return talep
-
-    def talep_ekle(self, kitap_id: int, uye_id: int) -> Talep:
-        self._yazma_kilidi()
-        kitap = self.db.get(Kitap, kitap_id)
-        if kitap is None:
-            raise HTTPException(status_code=404, detail="Kitap bulunamadı")
-        if self._bekleyen_talep(kitap_id, uye_id) is not None:
-            raise HTTPException(status_code=409, detail="Talebiniz zaten onay bekliyor")
-        if kitap.raftaki_sayisi == 0:
-            raise HTTPException(
-                status_code=409, detail="Rafta nüsha yok, rezervasyon yapabilirsiniz"
-            )
-        # Sırası gelen üyelere ayrılan nüshalar başkasına istenemez
-        ayrilan = sum(
-            1
-            for rez in kitap.rezervasyonlar
-            if rez.durum == "hazir" and rez.kullanici_id != uye_id
-        )
-        if kitap.raftaki_sayisi <= ayrilan:
-            raise HTTPException(
-                status_code=409, detail="Raftaki nüsha sırası gelen üyeye ayrıldı"
-            )
-        if self.aktif_odunc_sayisi(uye_id) >= ODUNC_LIMITI:
-            raise HTTPException(status_code=409, detail="Ödünç limiti dolu")
-        talep = Talep(
-            kitap_id=kitap_id,
-            kullanici_id=uye_id,
-            olusturma_zamani=datetime.now().isoformat(),
-        )
-        self.db.add(talep)
-        self.db.commit()
-        return talep
-
-    def talep_onayla(self, talep_id: int) -> Odunc:
-        """Raftaki ilk nüshayı talep eden üyeye verir."""
-        self._yazma_kilidi()
-        talep = self._bekleyen_talep_bul(talep_id)
-        nusha = next((n for n in talep.kitap.nushalar if n.durum == "rafta"), None)
-        if nusha is None:
-            raise HTTPException(status_code=409, detail="Rafta nüsha kalmadı")
-        return self._odunc_kaydet(nusha, talep.kullanici)
-
-    def talep_reddet(self, talep_id: int) -> Talep:
-        self._yazma_kilidi()
-        talep = self._bekleyen_talep_bul(talep_id)
-        talep.durum = "reddedildi"
-        self.db.commit()
-        return talep
-
-    def talep_iptal(self, talep_id: int, uye_id: int) -> None:
-        self._yazma_kilidi()
-        talep = self.db.get(Talep, talep_id)
-        if talep is not None and talep.kullanici_id != uye_id:
-            raise HTTPException(status_code=403, detail="Bu talep size ait değil")
-        self._bekleyen_talep_bul(talep_id).durum = "iptal"
-        self.db.commit()
 
     # --- Rezervasyon ---
 

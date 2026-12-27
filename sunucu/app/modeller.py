@@ -85,6 +85,10 @@ class OduncGirdi(TabanModel):
     kullanici_id: int
 
 
+class OduncAlGirdi(TabanModel):
+    kitap_id: int
+
+
 class OduncCikti(OduncGirdi):
     id: int
     kitap_id: int
@@ -105,18 +109,5 @@ class RezervasyonGirdi(TabanModel):
 class RezervasyonCikti(RezervasyonGirdi):
     id: int
     kitap_baslik: str
-    olusturma_zamani: str
-    durum: str
-
-
-class TalepGirdi(TabanModel):
-    kitap_id: int
-
-
-class TalepCikti(TalepGirdi):
-    id: int
-    kitap_baslik: str
-    kullanici_id: int
-    kullanici_adi: str
     olusturma_zamani: str
     durum: str

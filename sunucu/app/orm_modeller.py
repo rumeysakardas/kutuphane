@@ -36,9 +36,6 @@ class Kitap(Base):
     rezervasyonlar: Mapped[list["Rezervasyon"]] = relationship(
         back_populates="kitap", cascade="all, delete-orphan"
     )
-    talepler: Mapped[list["Talep"]] = relationship(
-        back_populates="kitap", cascade="all, delete-orphan"
-    )
 
     @property
     def raftaki_sayisi(self) -> int:
@@ -118,27 +115,3 @@ class Rezervasyon(Base):
     @property
     def kitap_baslik(self) -> str:
         return self.kitap.baslik
-
-
-class Talep(Base):
-    """Üyenin raftaki bir kitap için ödünç isteği; kütüphaneci karara bağlar."""
-
-    __tablename__ = "talepler"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    kitap_id: Mapped[int] = mapped_column(ForeignKey("kitaplar.id"))
-    kullanici_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id"))
-    olusturma_zamani: Mapped[str]
-    # bekliyor / onaylandi / reddedildi / iptal
-    durum: Mapped[str] = mapped_column(default="bekliyor")
-
-    kitap: Mapped["Kitap"] = relationship(back_populates="talepler")
-    kullanici: Mapped["Kullanici"] = relationship()
-
-    @property
-    def kitap_baslik(self) -> str:
-        return self.kitap.baslik
-
-    @property
-    def kullanici_adi(self) -> str:
-        return self.kullanici.kullanici_adi

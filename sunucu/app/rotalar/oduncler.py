@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.bagimliliklar import kutuphaneci_gerekli, uye_gerekli
 from app.kutuphane_servisi import KutuphaneServisi
-from app.modeller import OduncCikti, OduncGirdi
+from app.modeller import OduncAlGirdi, OduncCikti, OduncGirdi
 from app.orm_modeller import Kullanici, Nusha, Odunc
 from app.veritabani import get_db
 
@@ -40,6 +40,16 @@ def oduncleri_listele(
     stmt = stmt.order_by(Odunc.son_iade_tarihi, Odunc.id)
     stmt = stmt.limit(boyut).offset((sayfa - 1) * boyut)
     return db.execute(stmt).scalars().all()
+
+
+@router.post("/benim", response_model=OduncCikti, status_code=201)
+def odunc_al(
+    veri: OduncAlGirdi,
+    uye: Kullanici = Depends(uye_gerekli),
+    db: Session = Depends(get_db),
+):
+    """Üye yalnız kendi adına alır; kimliği token'dan gelir."""
+    return KutuphaneServisi(db).odunc_al(veri.kitap_id, uye)
 
 
 @router.get("/benim", response_model=list[OduncCikti])
