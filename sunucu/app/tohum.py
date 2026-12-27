@@ -28,6 +28,18 @@ KITAPLAR = [
     ("Nutuk", "Mustafa Kemal Atatürk", 1927, "Tarih", 2),
     ("Kozmos", "Carl Sagan", 1980, "Bilim", 1),
     ("Zamanın Kısa Tarihi", "Stephen Hawking", 1988, "Bilim", 2),
+    ("Çalıkuşu", "Reşat Nuri Güntekin", 1922, "Roman", 2),
+    ("Kuyucaklı Yusuf", "Sabahattin Ali", 1937, "Roman", 1),
+    ("Huzur", "Ahmet Hamdi Tanpınar", 1949, "Roman", 2),
+    ("Suç ve Ceza", "Fyodor Dostoyevski", 1866, "Dünya Klasikleri", 2),
+    ("1984", "George Orwell", 1949, "Dünya Klasikleri", 3),
+    ("Küçük Prens", "Antoine de Saint-Exupéry", 1943, "Dünya Klasikleri", 2),
+    ("Dönüşüm", "Franz Kafka", 1915, "Dünya Klasikleri", 1),
+    ("Türlerin Kökeni", "Charles Darwin", 1859, "Bilim", 1),
+    ("Gen Bencildir", "Richard Dawkins", 1976, "Bilim", 1),
+    ("Sapiens", "Yuval Noah Harari", 2011, "Tarih", 2),
+    ("Semaver", "Sait Faik Abasıyanık", 1936, "Öykü ve Şiir", 1),
+    ("Otuz Beş Yaş", "Cahit Sıtkı Tarancı", 1946, "Öykü ve Şiir", 1),
 ]
 
 
