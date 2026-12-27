@@ -11,6 +11,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.kunye import barkod_oneki, barkod_sirasi, barkod_uret
 from app.modeller import OduncGirdi
 from app.orm_modeller import Kitap, Kullanici, Nusha, Odunc, Rezervasyon
 
@@ -23,6 +24,7 @@ AKTIF_REZERVASYON = ("bekliyor", "hazir")
 class KutuphaneServisi:
     def __init__(self, db: Session) -> None:
         self.db = db
+        self.hazir_olan: Rezervasyon | None = None  # bildirim gönderilecek kayıt
 
     def _yazma_kilidi(self) -> None:
         self.db.execute(text("BEGIN IMMEDIATE"))
@@ -42,6 +44,13 @@ class KutuphaneServisi:
         )
         return list(self.db.execute(stmt).scalars())
 
+    def _sirayi_ilerlet(self, kitap_id: int) -> None:
+        """Rafa bir nüsha geldi: sıradaki ilk rezervasyon hazır olur."""
+        bekleyenler = self._bekleyenler(kitap_id)
+        if bekleyenler:
+            bekleyenler[0].durum = "hazir"
+            self.hazir_olan = bekleyenler[0]
+
     def _aktif_rezervasyon(self, kitap_id: int, uye_id: int) -> Rezervasyon | None:
         stmt = select(Rezervasyon).where(
             Rezervasyon.kitap_id == kitap_id,
@@ -57,6 +66,45 @@ class KutuphaneServisi:
             .where(Odunc.kullanici_id == uye_id, Odunc.durum == "aktif")
         )
         return self.db.scalar(stmt) or 0
+
+    # --- Nüsha ---
+
+    def siradaki_barkod_sirasi(self) -> int:
+        stmt = select(func.max(Nusha.barkod)).where(
+            Nusha.barkod.like(f"{barkod_oneki()}%"), func.length(Nusha.barkod) == 14
+        )
+        son = self.db.scalar(stmt)
+        return barkod_sirasi(son) + 1 if son else 1
+
+    def nusha_ekle(self, kitap_id: int, barkod: str | None) -> Nusha:
+        self._yazma_kilidi()  # aynı sıra numarası iki nüshaya verilmesin
+        nusha = Nusha(
+            kitap_id=kitap_id,
+            barkod=barkod or barkod_uret(self.siradaki_barkod_sirasi()),
+        )
+        self.db.add(nusha)
+        try:
+            self.db.flush()
+        except IntegrityError:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=409, detail="Bu barkod zaten kayıtlı"
+            ) from None
+        self._sirayi_ilerlet(kitap_id)
+        self.db.commit()
+        return nusha
+
+    def nusha_durumu(self, nusha: Nusha, durum: str) -> Nusha:
+        self._yazma_kilidi()
+        self.db.refresh(nusha)
+        if nusha.durum == "oduncte":
+            raise HTTPException(status_code=409, detail="Nüsha ödünçte; önce iade alın")
+        bulundu = nusha.durum == "kayip" and durum == "rafta"
+        nusha.durum = durum
+        if bulundu:
+            self._sirayi_ilerlet(nusha.kitap_id)
+        self.db.commit()
+        return nusha
 
     # --- Ödünç ---
 
@@ -136,9 +184,7 @@ class KutuphaneServisi:
         odunc.durum = "iade_edildi"
         odunc.iade_tarihi = datetime.now().isoformat()
         odunc.nusha.durum = "rafta"
-        bekleyenler = self._bekleyenler(odunc.kitap_id)
-        if bekleyenler:
-            bekleyenler[0].durum = "hazir"
+        self._sirayi_ilerlet(odunc.kitap_id)
         self.db.commit()
         return odunc
 
@@ -195,7 +241,6 @@ class KutuphaneServisi:
             raise HTTPException(status_code=409, detail="Rezervasyon artık aktif değil")
         sira_gecti = rezervasyon.durum == "hazir"
         rezervasyon.durum = "iptal"
-        bekleyenler = self._bekleyenler(rezervasyon.kitap_id)
-        if sira_gecti and bekleyenler:
-            bekleyenler[0].durum = "hazir"
+        if sira_gecti:
+            self._sirayi_ilerlet(rezervasyon.kitap_id)
         self.db.commit()

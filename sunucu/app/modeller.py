@@ -51,9 +51,35 @@ class KitapGirdi(TabanModel):
     kategori: str = Field(min_length=1, max_length=60)
 
 
+class KapakGirdi(TabanModel):
+    kapak_no: int = Field(ge=1)  # Open Library'nin kapak numarası
+
+
+class KitapEkleGirdi(KitapGirdi):
+    nusha_sayisi: int = Field(default=0, ge=0, le=20)
+    kapak_no: int | None = Field(default=None, ge=1)
+
+
 class KitapCikti(KitapGirdi):
     id: int
     raftaki_sayisi: int
+    yer_numarasi: str
+    kapak_no: int | None
+
+
+class WebKitap(TabanModel):
+    """Open Library'den gelen öneri; kütüphaneci denetleyip kaydeder."""
+
+    baslik: str
+    yazar: str
+    isbn: str | None
+    yayin_yili: int | None
+    kapak_no: int | None
+
+
+class Sinif(TabanModel):
+    kategori: str
+    dewey: str
 
 
 class KitapSayisi(TabanModel):
@@ -61,7 +87,9 @@ class KitapSayisi(TabanModel):
 
 
 class NushaGirdi(TabanModel):
-    barkod: str = Field(min_length=1, max_length=40)
+    """Barkod boş bırakılırsa sıradaki numara verilir."""
+
+    barkod: str | None = Field(default=None, min_length=1, max_length=40)
 
 
 class NushaGuncelle(TabanModel):
@@ -70,8 +98,9 @@ class NushaGuncelle(TabanModel):
     durum: Literal["rafta", "kayip"]
 
 
-class NushaCikti(NushaGirdi):
+class NushaCikti(TabanModel):
     id: int
+    barkod: str
     kitap_id: int
     durum: str
 
@@ -93,6 +122,7 @@ class OduncCikti(OduncGirdi):
     id: int
     kitap_id: int
     kitap_baslik: str
+    kapak_no: int | None
     barkod: str
     kullanici_adi: str
     alis_tarihi: str

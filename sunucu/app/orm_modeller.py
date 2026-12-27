@@ -1,8 +1,9 @@
 """Veritabanı tabloları (SQLAlchemy). Tarihler ISO 8601 metni olarak saklanır:
 alfabetik karşılaştırma zaman sırasıyla aynı sonucu verir."""
-from sqlalchemy import ForeignKey, Index
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import ForeignKey, Index, select
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
+from app.kunye import yer_numarasi
 from app.veritabani import Base
 
 
@@ -18,6 +19,18 @@ class Kullanici(Base):
     rezervasyonlar: Mapped[list["Rezervasyon"]] = relationship(
         back_populates="kullanici"
     )
+
+
+class KitapKapagi(Base):
+    """Web'den indirilen kapak. Ayrı tabloda durur: katalog sorgusu görselleri taşımaz."""
+
+    __tablename__ = "kitap_kapaklari"
+
+    kitap_id: Mapped[int] = mapped_column(
+        ForeignKey("kitaplar.id", ondelete="CASCADE"), primary_key=True
+    )
+    kapak_no: Mapped[int]
+    jpeg: Mapped[bytes]
 
 
 class Kitap(Base):
@@ -40,6 +53,18 @@ class Kitap(Base):
     @property
     def raftaki_sayisi(self) -> int:
         return sum(1 for n in self.nushalar if n.durum == "rafta")
+
+    @property
+    def yer_numarasi(self) -> str:
+        return yer_numarasi(self.kategori, self.yazar, self.yayin_yili)
+
+    # Kitapla aynı sorguda gelir; kapağı olmayan kitapta None
+    kapak_no: Mapped[int | None] = column_property(
+        select(KitapKapagi.kapak_no)
+        .where(KitapKapagi.kitap_id == id)
+        .correlate_except(KitapKapagi)
+        .scalar_subquery()
+    )
 
 
 class Nusha(Base):
@@ -83,6 +108,10 @@ class Odunc(Base):
     @property
     def kitap_baslik(self) -> str:
         return self.nusha.kitap.baslik
+
+    @property
+    def kapak_no(self) -> int | None:
+        return self.nusha.kitap.kapak_no
 
     @property
     def kullanici_adi(self) -> str:

@@ -1,9 +1,11 @@
 """Örnek veri yükler: python -m app.tohum (yalnız boş veritabanında çalışır)."""
 from datetime import datetime, timedelta
+from itertools import count
 
 from sqlalchemy import select
 
 from app.guvenlik import sifre_ozetle
+from app.kunye import barkod_uret
 from app.orm_modeller import Kitap, Kullanici, Nusha, Odunc, Rezervasyon
 from app.veritabani import Base, SessionLocal, engine
 
@@ -54,6 +56,7 @@ def tohumla() -> None:
             Kullanici(kullanici_adi=ad, sifre_ozeti=sifre_ozetle(sifre), rol=rol)
             for ad, sifre, rol in HESAPLAR
         ]
+        sira = count(1)
         kitaplar = [
             Kitap(
                 baslik=baslik,
@@ -61,9 +64,7 @@ def tohumla() -> None:
                 isbn=f"978{no:010d}",  # örnek numara, gerçek ISBN değil
                 yayin_yili=yil,
                 kategori=kategori,
-                nushalar=[
-                    Nusha(barkod=f"KTP{no:03d}-{i}") for i in range(1, adet + 1)
-                ],
+                nushalar=[Nusha(barkod=barkod_uret(next(sira))) for _ in range(adet)],
             )
             for no, (baslik, yazar, yil, kategori, adet) in enumerate(KITAPLAR, 1)
         ]

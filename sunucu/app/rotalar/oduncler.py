@@ -1,10 +1,11 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.bagimliliklar import kutuphaneci_gerekli, uye_gerekli
+from app.canli_bildirim import hazir_bildir
 from app.kutuphane_servisi import KutuphaneServisi
 from app.modeller import OduncAlGirdi, OduncCikti, OduncGirdi
 from app.orm_modeller import Kullanici, Nusha, Odunc
@@ -61,8 +62,13 @@ def odunclerim(uye: Kullanici = Depends(uye_gerekli), db: Session = Depends(get_
 @router.post(
     "/{odunc_id}/iade", response_model=OduncCikti, dependencies=YALNIZ_KUTUPHANECI
 )
-def iade_al(odunc_id: int, db: Session = Depends(get_db)):
-    return KutuphaneServisi(db).iade_al(odunc_id)
+def iade_al(
+    odunc_id: int, arka_plan: BackgroundTasks, db: Session = Depends(get_db)
+):
+    servis = KutuphaneServisi(db)
+    odunc = servis.iade_al(odunc_id)
+    hazir_bildir(servis, arka_plan)
+    return odunc
 
 
 @router.post("/{odunc_id}/uzat", response_model=OduncCikti)

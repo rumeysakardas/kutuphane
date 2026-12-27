@@ -1,20 +1,28 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import Select, func, or_, select
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
+from sqlalchemy import Select, func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.bagimliliklar import kutuphaneci_gerekli
+from app.canli_bildirim import hazir_bildir
+from app.kunye import SINIFLAR, barkod_uret
+from app.kutuphane_servisi import KutuphaneServisi
 from app.modeller import (
+    KapakGirdi,
     KitapCikti,
     KitapDetayCikti,
+    KitapEkleGirdi,
     KitapGirdi,
     KitapSayisi,
     NushaCikti,
     NushaGirdi,
     NushaGuncelle,
+    Sinif,
+    WebKitap,
 )
-from app.orm_modeller import Kitap, Nusha
+from app.orm_modeller import Kitap, KitapKapagi, Nusha
 from app.veritabani import arama_metni, get_db
+from app.web_katalog import ara, kapak_indir
 
 router = APIRouter(tags=["Katalog"])
 YALNIZ_KUTUPHANECI = [Depends(kutuphaneci_gerekli)]
@@ -43,10 +51,12 @@ def kaydet(db: Session, cakisma_mesaji: str) -> None:
         raise HTTPException(status_code=409, detail=cakisma_mesaji) from None
 
 
-def suz(stmt: Select, kategori: str | None, q: str | None) -> Select:
+def suz(stmt: Select, kategori: str | None, q: str | None, rafta: bool) -> Select:
     """Liste ve toplam sayı aynı süzgeci kullansın diye tek yerdedir."""
     if kategori:
         stmt = stmt.where(Kitap.kategori == kategori)
+    if rafta:
+        stmt = stmt.where(Kitap.nushalar.any(Nusha.durum == "rafta"))
     if q:
         aranan = arama_metni(q)
         # autoescape: kullanıcının yazdığı % ve _ joker sayılmaz
@@ -63,12 +73,13 @@ def suz(stmt: Select, kategori: str | None, q: str | None) -> Select:
 def kitaplari_listele(
     kategori: str | None = None,
     q: str | None = Query(default=None, max_length=100),
+    rafta: bool = False,
     sayfa: int = Query(default=1, ge=1, le=100_000),
     boyut: int = Query(default=10, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     # selectinload: her kitabın nüshaları için ayrı sorgu atılmasını önler
-    stmt = suz(select(Kitap).options(selectinload(Kitap.nushalar)), kategori, q)
+    stmt = suz(select(Kitap).options(selectinload(Kitap.nushalar)), kategori, q, rafta)
     stmt = stmt.order_by(Kitap.id).limit(boyut).offset((sayfa - 1) * boyut)
     return db.execute(stmt).scalars().all()
 
@@ -78,9 +89,10 @@ def kitaplari_listele(
 def kitap_sayisi(
     kategori: str | None = None,
     q: str | None = Query(default=None, max_length=100),
+    rafta: bool = False,
     db: Session = Depends(get_db),
 ):
-    stmt = suz(select(func.count()).select_from(Kitap), kategori, q)
+    stmt = suz(select(func.count()).select_from(Kitap), kategori, q, rafta)
     return KitapSayisi(toplam=db.scalar(stmt) or 0)
 
 
@@ -90,6 +102,19 @@ def kategorileri_listele(db: Session = Depends(get_db)):
     return db.execute(stmt).scalars().all()
 
 
+@router.get("/siniflar", response_model=list[Sinif])
+def siniflari_listele():
+    return [Sinif(kategori=k, dewey=d) for k, d in SINIFLAR.items()]
+
+
+@router.get(
+    "/web-katalog", response_model=list[WebKitap], dependencies=YALNIZ_KUTUPHANECI
+)
+def webde_ara(q: str = Query(min_length=3, max_length=100)):
+    """ISBN, kitap adı ya da yazarla Open Library'de arar."""
+    return ara(q.strip())
+
+
 @router.get("/kitaplar/{kitap_id}", response_model=KitapDetayCikti)
 def kitap_detay(kitap: Kitap = Depends(kitap_bul)):
     return kitap
@@ -97,15 +122,71 @@ def kitap_detay(kitap: Kitap = Depends(kitap_bul)):
 
 @router.post(
     "/kitaplar",
-    response_model=KitapCikti,
+    response_model=KitapDetayCikti,
     status_code=201,
     dependencies=YALNIZ_KUTUPHANECI,
 )
-def kitap_ekle(veri: KitapGirdi, db: Session = Depends(get_db)):
-    kitap = Kitap(**veri.model_dump())
+def kitap_ekle(veri: KitapEkleGirdi, db: Session = Depends(get_db)):
+    kitap = Kitap(**veri.model_dump(exclude={"nusha_sayisi", "kapak_no"}))
+    # Kapak yazma kilidinden ÖNCE iner: ağ beklenirken veritabanı kilitlenmez
+    jpeg = kapak_indir(veri.kapak_no) if veri.kapak_no else None
+    db.execute(text("BEGIN IMMEDIATE"))
+    ilk = KutuphaneServisi(db).siradaki_barkod_sirasi()
+    kitap.nushalar = [
+        Nusha(barkod=barkod_uret(ilk + i)) for i in range(veri.nusha_sayisi)
+    ]
     db.add(kitap)
-    kaydet(db, "Bu ISBN zaten kayıtlı")
+    try:
+        db.flush()  # kitabın kimliği kapaktan önce gerekir
+        if jpeg:
+            db.add(KitapKapagi(kitap_id=kitap.id, kapak_no=veri.kapak_no, jpeg=jpeg))
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Bu ISBN zaten kayıtlı") from None
     return kitap
+
+
+@router.get("/kitaplar/{kitap_id}/kapak")
+def kapak_goster(kitap_id: int, db: Session = Depends(get_db)):
+    kapak = db.get(KitapKapagi, kitap_id)
+    if kapak is None:
+        raise HTTPException(status_code=404, detail="Kitabın yüklenmiş kapağı yok")
+    # İstemci adrese kapak numarasını ekler; kapak değişince adres de değişir
+    return Response(
+        kapak.jpeg,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "public, max-age=604800"},
+    )
+
+
+@router.put(
+    "/kitaplar/{kitap_id}/kapak",
+    response_model=KitapCikti,
+    dependencies=YALNIZ_KUTUPHANECI,
+)
+def kapak_degistir(
+    veri: KapakGirdi, kitap: Kitap = Depends(kitap_bul), db: Session = Depends(get_db)
+):
+    jpeg = kapak_indir(veri.kapak_no)
+    if jpeg is None:
+        raise HTTPException(status_code=502, detail="Kapak indirilemedi")
+    db.merge(KitapKapagi(kitap_id=kitap.id, kapak_no=veri.kapak_no, jpeg=jpeg))
+    db.commit()
+    return kitap
+
+
+@router.delete(
+    "/kitaplar/{kitap_id}/kapak", status_code=204, dependencies=YALNIZ_KUTUPHANECI
+)
+def kapak_kaldir(
+    kitap: Kitap = Depends(kitap_bul), db: Session = Depends(get_db)
+) -> None:
+    """Kitap yeniden çizim kapağını kullanır."""
+    kapak = db.get(KitapKapagi, kitap.id)
+    if kapak is not None:
+        db.delete(kapak)
+        db.commit()
 
 
 @router.put(
@@ -137,11 +218,14 @@ def kitap_sil(kitap: Kitap = Depends(kitap_bul), db: Session = Depends(get_db)) 
     dependencies=YALNIZ_KUTUPHANECI,
 )
 def nusha_ekle(
-    veri: NushaGirdi, kitap: Kitap = Depends(kitap_bul), db: Session = Depends(get_db)
+    veri: NushaGirdi,
+    arka_plan: BackgroundTasks,
+    kitap: Kitap = Depends(kitap_bul),
+    db: Session = Depends(get_db),
 ):
-    nusha = Nusha(kitap_id=kitap.id, barkod=veri.barkod)
-    db.add(nusha)
-    kaydet(db, "Bu barkod zaten kayıtlı")
+    servis = KutuphaneServisi(db)
+    nusha = servis.nusha_ekle(kitap.id, veri.barkod)
+    hazir_bildir(servis, arka_plan)
     return nusha
 
 
@@ -157,12 +241,14 @@ def nusha_ara(barkod: str, db: Session = Depends(get_db)):
     "/nushalar/{nusha_id}", response_model=NushaCikti, dependencies=YALNIZ_KUTUPHANECI
 )
 def nusha_guncelle(
-    veri: NushaGuncelle, nusha: Nusha = Depends(nusha_bul), db: Session = Depends(get_db)
+    veri: NushaGuncelle,
+    arka_plan: BackgroundTasks,
+    nusha: Nusha = Depends(nusha_bul),
+    db: Session = Depends(get_db),
 ):
-    if nusha.durum == "oduncte":
-        raise HTTPException(status_code=409, detail="Nüsha ödünçte; önce iade alın")
-    nusha.durum = veri.durum
-    db.commit()
+    servis = KutuphaneServisi(db)
+    nusha = servis.nusha_durumu(nusha, veri.durum)
+    hazir_bildir(servis, arka_plan)
     return nusha
 
 
