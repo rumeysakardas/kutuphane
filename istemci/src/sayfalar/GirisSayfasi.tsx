@@ -3,8 +3,10 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { Alan } from '../bilesenler/Alan';
 import { BildirimKutusu } from '../bilesenler/BildirimKutusu';
 import { KapiDuzeni } from '../bilesenler/KapiDuzeni';
+import { SifreAlani } from '../bilesenler/SifreAlani';
 import { useOturum } from '../context/oturum';
 import { useIslem } from '../hooks/useIslem';
+import type { Rol } from '../tipler';
 
 export function GirisSayfasi() {
   const { kullanici, girisYap } = useOturum();
@@ -13,9 +15,10 @@ export function GirisSayfasi() {
   const [form, setForm] = useState({ kullaniciAdi: '', sifre: '' });
 
   if (kullanici) {
-    // Girişten sonra kullanıcının gitmek istediği sayfaya dönülür
-    const durum = konum.state as { nereden?: string } | null;
-    return <Navigate to={durum?.nereden ?? '/'} replace />;
+    // Girişten sonra istenen sayfaya dönülür; sayfa başka role aitse ana sayfaya
+    const durum = konum.state as { nereden?: string; rol?: Rol } | null;
+    const uygun = !durum?.rol || durum.rol === kullanici.rol;
+    return <Navigate to={(uygun && durum?.nereden) || '/'} replace />;
   }
 
   function gonder(e: FormEvent) {
@@ -37,9 +40,8 @@ export function GirisSayfasi() {
           degistir={(kullaniciAdi) => setForm((f) => ({ ...f, kullaniciAdi }))}
           required
         />
-        <Alan
+        <SifreAlani
           etiket="Şifre"
-          type="password"
           autoComplete="current-password"
           value={form.sifre}
           degistir={(sifre) => setForm((f) => ({ ...f, sifre }))}

@@ -4,6 +4,7 @@ import { istekGonder } from '../api/istemci';
 import { Alan } from '../bilesenler/Alan';
 import { BildirimKutusu } from '../bilesenler/BildirimKutusu';
 import { KapiDuzeni } from '../bilesenler/KapiDuzeni';
+import { SifreAlani } from '../bilesenler/SifreAlani';
 import { useOturum } from '../context/oturum';
 import { useIslem } from '../hooks/useIslem';
 
@@ -38,9 +39,8 @@ export function KayitSayfasi() {
           degistir={(kullaniciAdi) => setForm((f) => ({ ...f, kullaniciAdi }))}
           required
         />
-        <Alan
+        <SifreAlani
           etiket="Şifre (en az 8 karakter)"
-          type="password"
           autoComplete="new-password"
           minLength={8}
           maxLength={72}
@@ -48,9 +48,8 @@ export function KayitSayfasi() {
           degistir={(sifre) => setForm((f) => ({ ...f, sifre }))}
           required
         />
-        <Alan
+        <SifreAlani
           etiket="Şifre tekrar"
-          type="password"
           autoComplete="new-password"
           value={form.tekrar}
           degistir={(tekrar) => setForm((f) => ({ ...f, tekrar }))}

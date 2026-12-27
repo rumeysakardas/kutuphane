@@ -13,7 +13,7 @@ export function KorumaliRota({ rol, children }: KorumaliRotaProps) {
   const { kullanici } = useOturum();
   const konum = useLocation();
   if (!kullanici) {
-    return <Navigate to="/giris" replace state={{ nereden: konum.pathname }} />;
+    return <Navigate to="/giris" replace state={{ nereden: konum.pathname, rol }} />;
   }
   if (kullanici.rol !== rol) {
     return (
