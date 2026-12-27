@@ -1,12 +1,11 @@
+import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router';
-import { BildirimKutusu } from '../bilesenler/BildirimKutusu';
 import { KitapKapagi } from '../bilesenler/KitapKapagi';
 import { KitapKarti } from '../bilesenler/KitapKarti';
 import { KitapYonetimi } from '../bilesenler/KitapYonetimi';
+import { OduncKutusu } from '../bilesenler/OduncKutusu';
 import { YuklemeDurumu } from '../bilesenler/YuklemeDurumu';
 import { useOturum } from '../context/oturum';
-import { useApi } from '../hooks/useApi';
-import { useIslem } from '../hooks/useIslem';
 import { useYukle } from '../hooks/useYukle';
 import { kapakSec } from '../kapaklar/kapakSec';
 import type { Kitap, KitapDetay, NushaDurumu } from '../tipler';
@@ -20,23 +19,16 @@ const DURUMLAR: Record<NushaDurumu, { metin: string; sinif: string }> = {
 export function KitapDetaySayfasi() {
   const { id } = useParams();
   const { kullanici } = useOturum();
-  const api = useApi();
-  const { bildirim, mesgul, calistir } = useIslem();
   const { veri: kitap, hata, yenile } = useYukle<KitapDetay>(`/kitaplar/${id}`);
 
   if (!kitap) return <YuklemeDurumu hata={hata} yenile={yenile} />;
 
   const kategoriSorgusu = String(new URLSearchParams({ kategori: kitap.kategori }));
-  const rezerveEt = () =>
-    calistir(async () => {
-      await api('/rezervasyonlar', { metot: 'POST', govde: { kitapId: kitap.id } });
-      return 'Rezervasyonunuz alındı. Sıranızı Hesabım sayfasından izleyebilirsiniz.';
-    });
-
   const { zemin, yazi } = kapakSec(kitap.baslik);
+  const renkler = { '--kapak-zemin': zemin, '--kapak-yazi': yazi } as CSSProperties;
   return (
     <>
-      <div className="bant kunye" style={{ background: zemin, color: yazi }}>
+      <div className="bant kunye" style={{ background: zemin, color: yazi, ...renkler }}>
         <KitapKapagi baslik={kitap.baslik} yazar={kitap.yazar} />
         <div className="kunye-metin">
           <h1>{kitap.baslik}</h1>
@@ -63,19 +55,12 @@ export function KitapDetaySayfasi() {
               </dd>
             </div>
           </dl>
-          {kullanici?.rol !== 'kutuphaneci' &&
-            (kitap.raftakiSayisi > 0 ? (
-              <p>Rafta nüsha var, kitabı kütüphaneden ödünç alabilirsiniz.</p>
-            ) : kullanici ? (
-              <button type="button" disabled={mesgul} onClick={rezerveEt}>
-                Rezerve et
-              </button>
-            ) : (
-              <p>
-                Rezervasyon için <Link to="/giris" state={{ nereden: `/kitaplar/${kitap.id}` }}>giriş yapın</Link>.
-              </p>
-            ))}
-          <BildirimKutusu bildirim={bildirim} />
+          {kullanici?.rol === 'uye' && <OduncKutusu kitap={kitap} />}
+          {!kullanici && (
+            <Link className="dugme buyuk" to="/giris" state={{ nereden: `/kitaplar/${kitap.id}` }}>
+              {kitap.raftakiSayisi > 0 ? 'Ödünç almak için giriş yapın' : 'Sıraya girmek için giriş yapın'}
+            </Link>
+          )}
         </div>
       </div>
 
@@ -90,6 +75,7 @@ export function KitapDetaySayfasi() {
                 <tr>
                   <th scope="col">Barkod</th>
                   <th scope="col">Durum</th>
+                  {kullanici?.rol === 'kutuphaneci' && <th scope="col">İşlem</th>}
                 </tr>
               </thead>
               <tbody>
@@ -101,6 +87,15 @@ export function KitapDetaySayfasi() {
                         {DURUMLAR[n.durum].metin}
                       </span>
                     </td>
+                    {kullanici?.rol === 'kutuphaneci' && (
+                      <td>
+                        {n.durum === 'rafta' && (
+                          <Link className="dugme ikincil" to={`/kutuphaneci?barkod=${encodeURIComponent(n.barkod)}`}>
+                            Ödünç ver
+                          </Link>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

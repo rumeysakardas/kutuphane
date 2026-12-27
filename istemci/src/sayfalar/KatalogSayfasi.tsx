@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Alan } from '../bilesenler/Alan';
+import { AnaSayfaSeridi } from '../bilesenler/AnaSayfaSeridi';
 import { KitapKapagi } from '../bilesenler/KitapKapagi';
 import { KitapKarti } from '../bilesenler/KitapKarti';
 import { YuklemeDurumu } from '../bilesenler/YuklemeDurumu';
@@ -64,6 +65,7 @@ export function KatalogSayfasi() {
           ))}
         </div>
       </div>
+      <AnaSayfaSeridi />
 
       <div className="etiketler" role="group" aria-label="Kategori">
         {['', ...(kategoriler.veri ?? [])].map((k) => (

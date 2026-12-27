@@ -55,3 +55,13 @@ export interface Rezervasyon {
   olusturmaZamani: string;
   durum: 'bekliyor' | 'hazir' | 'iptal' | 'tamamlandi';
 }
+
+export interface Talep {
+  id: number;
+  kitapId: number;
+  kitapBaslik: string;
+  kullaniciId: number;
+  kullaniciAdi: string;
+  olusturmaZamani: string;
+  durum: 'bekliyor' | 'onaylandi' | 'reddedildi' | 'iptal';
+}

@@ -8,7 +8,7 @@ interface OduncTablosuProps {
   baslik: string;
   oduncler: Odunc[];
   uyeGoster?: boolean;
-  islem: (odunc: Odunc) => ReactNode;
+  islem?: (odunc: Odunc) => ReactNode;
 }
 
 export function OduncTablosu({ baslik, oduncler, uyeGoster, islem }: OduncTablosuProps) {
@@ -23,7 +23,7 @@ export function OduncTablosu({ baslik, oduncler, uyeGoster, islem }: OduncTablos
             {uyeGoster && <th scope="col">Üye</th>}
             <th scope="col">Son iade</th>
             <th scope="col">Durum</th>
-            <th scope="col">İşlem</th>
+            {islem && <th scope="col">İşlem</th>}
           </tr>
         </thead>
         <tbody>
@@ -55,7 +55,7 @@ export function OduncTablosu({ baslik, oduncler, uyeGoster, islem }: OduncTablos
                     </span>
                   )}
                 </td>
-                <td>{islem(o)}</td>
+                {islem && <td>{islem(o)}</td>}
               </tr>
             );
           })}

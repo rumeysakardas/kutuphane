@@ -1,24 +1,36 @@
 import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router';
 import { Alan } from '../bilesenler/Alan';
+import { BekleyenTalepler } from '../bilesenler/BekleyenTalepler';
 import { BildirimKutusu } from '../bilesenler/BildirimKutusu';
 import { KitapFormu } from '../bilesenler/KitapFormu';
 import { OduncTablosu } from '../bilesenler/OduncTablosu';
+import { Sayilar } from '../bilesenler/Sayilar';
 import { YuklemeDurumu } from '../bilesenler/YuklemeDurumu';
 import { useApi } from '../hooks/useApi';
 import { useIslem } from '../hooks/useIslem';
 import { useYukle } from '../hooks/useYukle';
 import { tarihBicimle } from '../tarih';
-import type { Kitap, Nusha, Odunc } from '../tipler';
+import type { Kitap, Nusha, Odunc, Talep } from '../tipler';
 
 export function KutuphaneciPaneli() {
   const api = useApi();
   const { bildirim, mesgul, calistir } = useIslem();
   const [yalnizGecikmis, setYalnizGecikmis] = useState(true);
-  const [odunc, setOdunc] = useState({ barkod: '', uyeNo: '' });
+  // Kitap sayfasındaki "Ödünç ver" bağlantısı barkodu adreste taşır
+  const [parametreler] = useSearchParams();
+  const [odunc, setOdunc] = useState({ barkod: parametreler.get('barkod') ?? '', uyeNo: '' });
   const [iadeBarkodu, setIadeBarkodu] = useState('');
-  const liste = useYukle<Odunc[]>(
-    `/oduncler?${yalnizGecikmis ? 'gecikmis' : 'aktif'}=true&boyut=100`,
-  );
+  const talepler = useYukle<Talep[]>('/talepler');
+  const gecikenler = useYukle<Odunc[]>('/oduncler?gecikmis=true&boyut=100');
+  const aktifler = useYukle<Odunc[]>('/oduncler?aktif=true&boyut=100');
+  const liste = yalnizGecikmis ? gecikenler : aktifler;
+
+  function hepsiniYenile() {
+    talepler.yenile();
+    gecikenler.yenile();
+    aktifler.yenile();
+  }
 
   async function oduncVer(e: FormEvent) {
     e.preventDefault();
@@ -36,7 +48,7 @@ export function KutuphaneciPaneli() {
     });
     if (tamam) {
       setOdunc({ barkod: '', uyeNo: '' });
-      liste.yenile();
+      hepsiniYenile();
     }
   }
 
@@ -46,7 +58,7 @@ export function KutuphaneciPaneli() {
       await api(`/oduncler/${kayit.id}/iade`, { metot: 'POST' });
       return `"${kayit.kitapBaslik}" (${kayit.barkod}) iade alındı.`;
     });
-    if (tamam) liste.yenile();
+    if (tamam) hepsiniYenile();
     return tamam;
   }
 
@@ -64,10 +76,28 @@ export function KutuphaneciPaneli() {
   return (
     <>
       <div className="bant sade">
-        <h1>Kütüphane yönetimi</h1>
-        <p>Ödünç ve iade işlemleri, gecikenler, yeni kitaplar</p>
+        <h1>Ödünç ve iade</h1>
+        <p>Talepleri onaylayın, barkodla ödünç verin, iade alın</p>
       </div>
+      {talepler.veri && gecikenler.veri && aktifler.veri && (
+        <Sayilar
+          kalemler={[
+            { ad: 'Bekleyen talep', sayi: talepler.veri.length },
+            { ad: 'Ödünçteki kitap', sayi: aktifler.veri.length },
+            { ad: 'Geciken', sayi: gecikenler.veri.length, uyari: true },
+          ]}
+        />
+      )}
       <BildirimKutusu bildirim={bildirim} />
+
+      <section>
+        <h2>Ödünç talepleri</h2>
+        {talepler.veri === null ? (
+          <YuklemeDurumu {...talepler} />
+        ) : (
+          <BekleyenTalepler talepler={talepler.veri} mesgul={mesgul} calistir={calistir} yenile={hepsiniYenile} />
+        )}
+      </section>
 
       <div className="izgara">
         <section className="kart">
@@ -100,14 +130,14 @@ export function KutuphaneciPaneli() {
       </div>
 
       <section>
-        <label className="onay">
-          <input
-            type="checkbox"
-            checked={yalnizGecikmis}
-            onChange={(e) => setYalnizGecikmis(e.target.checked)}
-          />
-          Yalnız gecikmiş ödünçler
-        </label>
+        <div className="etiketler" role="group" aria-label="Ödünç listesi">
+          <button type="button" aria-pressed={yalnizGecikmis} onClick={() => setYalnizGecikmis(true)}>
+            Gecikenler
+          </button>
+          <button type="button" aria-pressed={!yalnizGecikmis} onClick={() => setYalnizGecikmis(false)}>
+            Tüm ödünçtekiler
+          </button>
+        </div>
         {liste.veri === null ? (
           <YuklemeDurumu {...liste} />
         ) : liste.veri.length === 0 ? (

@@ -21,9 +21,9 @@ export function Yerlesim() {
           <NavLink to="/" end>
             Katalog
           </NavLink>
-          {kullanici?.rol === 'uye' && <NavLink to="/hesabim">Hesabım</NavLink>}
+          {kullanici?.rol === 'uye' && <NavLink to="/hesabim">Ödünçlerim</NavLink>}
           {kullanici?.rol === 'kutuphaneci' && (
-            <NavLink to="/kutuphaneci">Yönetim</NavLink>
+            <NavLink to="/kutuphaneci">Ödünç ve iade</NavLink>
           )}
           {kullanici ? (
             <button type="button" className="ikincil" onClick={cikis}>
