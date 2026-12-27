@@ -1,6 +1,8 @@
 import { Link } from 'react-router';
 import { BildirimKutusu } from '../bilesenler/BildirimKutusu';
+import { KitapKapagi } from '../bilesenler/KitapKapagi';
 import { OduncTablosu } from '../bilesenler/OduncTablosu';
+import { Sayilar } from '../bilesenler/Sayilar';
 import { YuklemeDurumu } from '../bilesenler/YuklemeDurumu';
 import { useOturum } from '../context/oturum';
 import { useApi } from '../hooks/useApi';
@@ -39,12 +41,28 @@ export function HesabimSayfasi() {
     if (tamam) rezervasyonlar.yenile();
   }
 
+  const aktifler = oduncler.veri?.filter((o) => o.durum === 'aktif');
+  const bekleyenler = rezervasyonlar.veri?.filter(
+    (r) => r.durum === 'bekliyor' || r.durum === 'hazir',
+  );
+
   return (
     <>
-      <h1>Hesabım</h1>
-      <p>
-        {kullanici?.kullaniciAdi}, üye numaranız <strong>{kullanici?.id}</strong>
-      </p>
+      <div className="bant sade">
+        <h1>Hesabım</h1>
+        <p>
+          {kullanici?.kullaniciAdi}, üye numaranız <strong>{kullanici?.id}</strong>
+        </p>
+      </div>
+      {aktifler && bekleyenler && (
+        <Sayilar
+          kalemler={[
+            { ad: 'Elimdeki kitap', sayi: aktifler.length },
+            { ad: 'Geciken', sayi: aktifler.filter(gecikmisMi).length, uyari: true },
+            { ad: 'Rezervasyon', sayi: bekleyenler.length },
+          ]}
+        />
+      )}
       <BildirimKutusu bildirim={bildirim} />
 
       <section>
@@ -88,7 +106,10 @@ export function HesabimSayfasi() {
                 {rezervasyonlar.veri.map((r) => (
                   <tr key={r.id}>
                     <td>
-                      <Link to={`/kitaplar/${r.kitapId}`}>{r.kitapBaslik}</Link>
+                      <div className="kitap-hucre">
+                        <KitapKapagi baslik={r.kitapBaslik} mini />
+                        <Link to={`/kitaplar/${r.kitapId}`}>{r.kitapBaslik}</Link>
+                      </div>
                     </td>
                     <td>{tarihBicimle(r.olusturmaZamani)}</td>
                     <td>

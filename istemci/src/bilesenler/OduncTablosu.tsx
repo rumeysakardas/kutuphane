@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { gecikmisMi, tarihBicimle } from '../tarih';
 import type { Odunc } from '../tipler';
+import { KitapKapagi } from './KitapKapagi';
 
 interface OduncTablosuProps {
   baslik: string;
@@ -31,7 +32,10 @@ export function OduncTablosu({ baslik, oduncler, uyeGoster, islem }: OduncTablos
             return (
               <tr key={o.id} className={gecikmis ? 'gecikmis' : undefined}>
                 <td>
-                  <Link to={`/kitaplar/${o.kitapId}`}>{o.kitapBaslik}</Link>
+                  <div className="kitap-hucre">
+                    <KitapKapagi baslik={o.kitapBaslik} mini />
+                    <Link to={`/kitaplar/${o.kitapId}`}>{o.kitapBaslik}</Link>
+                  </div>
                 </td>
                 <td>{o.barkod}</td>
                 {uyeGoster && (

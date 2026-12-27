@@ -14,6 +14,7 @@ export function Yerlesim() {
     <>
       <header className="ust">
         <Link to="/" className="marka">
+          <img src="/favicon.svg" alt="" />
           Kampüs Kütüphanesi
         </Link>
         <nav aria-label="Ana menü">
@@ -39,6 +40,12 @@ export function Yerlesim() {
       <main>
         <Outlet />
       </main>
+      <footer className="alt">
+        <p>
+          <strong>Kampüs Kütüphanesi</strong>
+        </p>
+        <p>Ödünç süresi 14 gündür ve bir kez 7 gün uzatılabilir. Bir üye en çok 3 kitap alabilir.</p>
+      </footer>
     </>
   );
 }

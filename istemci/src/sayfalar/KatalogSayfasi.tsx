@@ -1,12 +1,22 @@
 import { useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Alan } from '../bilesenler/Alan';
+import { KitapKapagi } from '../bilesenler/KitapKapagi';
 import { KitapKarti } from '../bilesenler/KitapKarti';
 import { YuklemeDurumu } from '../bilesenler/YuklemeDurumu';
 import { useYukle } from '../hooks/useYukle';
 import type { Kitap } from '../tipler';
 
-const BOYUT = 6;
+const BOYUT = 12;
+
+// Raftaki seçki. Bağlantı arama yapar; kitap silinmişse boş sonuç görünür.
+const VITRIN = [
+  ['Kozmos', 'Carl Sagan'],
+  ['Kürk Mantolu Madonna', 'Sabahattin Ali'],
+  ['Küçük Prens', 'Antoine de Saint-Exupéry'],
+  ['İnce Memed', 'Yaşar Kemal'],
+  ['1984', 'George Orwell'],
+];
 
 export function KatalogSayfasi() {
   // Süzgeçler URL'de durur: sayfa yenilense ya da paylaşılsa da korunur
@@ -39,19 +49,32 @@ export function KatalogSayfasi() {
 
   return (
     <>
-      <h1>Katalog</h1>
-      <div className="suzgec">
-        {/* key: URL değişince (geri tuşu gibi) kutu da güncellenir */}
-        <AramaFormu key={q} ilkDeger={q} ara={(metin) => suz({ q: metin })} />
-        <label className="alan">
-          <span>Kategori</span>
-          <select value={kategori} onChange={(e) => suz({ kategori: e.target.value })}>
-            <option value="">Tümü</option>
-            {kategoriler.veri?.map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
-        </label>
+      <div className="bant vitrin">
+        <div className="vitrin-metin">
+          <h1>Hangi kitabı arıyorsunuz?</h1>
+          <p>Kampüs kütüphanesindeki kitaplara göz atın, rafta olup olmadığını görün, rafta yoksa sıraya girin.</p>
+          {/* key: URL değişince (geri tuşu gibi) kutu da güncellenir */}
+          <AramaFormu key={q} ilkDeger={q} ara={(metin) => suz({ q: metin })} />
+        </div>
+        <div className="raf">
+          {VITRIN.map(([baslik, yazar]) => (
+            <Link key={baslik} to={`/?${new URLSearchParams({ q: baslik })}`} aria-label={baslik}>
+              <KitapKapagi baslik={baslik} yazar={yazar} />
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      <div className="etiketler" role="group" aria-label="Kategori">
+        {['', ...(kategoriler.veri ?? [])].map((k) => (
+          <button key={k} type="button" aria-pressed={k === kategori} onClick={() => suz({ kategori: k })}>
+            {k || 'Tümü'}
+          </button>
+        ))}
+      </div>
+      <div className="liste-ust">
+        <h2>{q ? `“${q}” için sonuçlar` : kategori || 'Tüm kitaplar'}</h2>
+        {sayi.veri && <p>{sayi.veri.toplam} kitap</p>}
       </div>
 
       {kitaplar.veri === null ? (
@@ -61,7 +84,7 @@ export function KatalogSayfasi() {
           {kitaplar.veri.length === 0 ? (
             <p className="bos">Bu ölçütlere uyan kitap bulunamadı.</p>
           ) : (
-            <div className="izgara">
+            <div className="kitaplar">
               {kitaplar.veri.map((k) => (
                 <KitapKarti key={k.id} kitap={k} />
               ))}

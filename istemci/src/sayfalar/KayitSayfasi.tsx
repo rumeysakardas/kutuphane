@@ -3,6 +3,7 @@ import { Navigate } from 'react-router';
 import { istekGonder } from '../api/istemci';
 import { Alan } from '../bilesenler/Alan';
 import { BildirimKutusu } from '../bilesenler/BildirimKutusu';
+import { KapiDuzeni } from '../bilesenler/KapiDuzeni';
 import { useOturum } from '../context/oturum';
 import { useIslem } from '../hooks/useIslem';
 
@@ -25,7 +26,7 @@ export function KayitSayfasi() {
   }
 
   return (
-    <div className="dar">
+    <KapiDuzeni>
       <h1>Kayıt ol</h1>
       <form className="form" onSubmit={gonder}>
         <Alan
@@ -58,6 +59,6 @@ export function KayitSayfasi() {
         <button disabled={mesgul}>Kayıt ol</button>
       </form>
       <BildirimKutusu bildirim={bildirim} />
-    </div>
+    </KapiDuzeni>
   );
 }

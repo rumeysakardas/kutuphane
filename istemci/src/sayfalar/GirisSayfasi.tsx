@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 import { Alan } from '../bilesenler/Alan';
 import { BildirimKutusu } from '../bilesenler/BildirimKutusu';
+import { KapiDuzeni } from '../bilesenler/KapiDuzeni';
 import { useOturum } from '../context/oturum';
 import { useIslem } from '../hooks/useIslem';
 
@@ -26,7 +27,7 @@ export function GirisSayfasi() {
   }
 
   return (
-    <div className="dar">
+    <KapiDuzeni>
       <h1>Giriş</h1>
       <form className="form" onSubmit={gonder}>
         <Alan
@@ -50,6 +51,6 @@ export function GirisSayfasi() {
       <p>
         Hesabınız yok mu? <Link to="/kayit">Kayıt olun</Link>
       </p>
-    </div>
+    </KapiDuzeni>
   );
 }

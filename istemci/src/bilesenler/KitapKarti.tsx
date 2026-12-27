@@ -1,14 +1,15 @@
 import { Link } from 'react-router';
 import type { Kitap } from '../tipler';
+import { KitapKapagi } from './KitapKapagi';
 
 export function KitapKarti({ kitap }: { kitap: Kitap }) {
   const rafta = kitap.raftakiSayisi > 0;
   return (
-    <article className="kart">
-      <p className="ust-bilgi">{kitap.kategori}</p>
-      <h2>
+    <article className="kitap">
+      <KitapKapagi baslik={kitap.baslik} yazar={kitap.yazar} />
+      <h3>
         <Link to={`/kitaplar/${kitap.id}`}>{kitap.baslik}</Link>
-      </h2>
+      </h3>
       <p>
         {kitap.yazar}, {kitap.yayinYili}
       </p>

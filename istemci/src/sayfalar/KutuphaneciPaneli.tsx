@@ -63,7 +63,10 @@ export function KutuphaneciPaneli() {
 
   return (
     <>
-      <h1>Kütüphane yönetimi</h1>
+      <div className="bant sade">
+        <h1>Kütüphane yönetimi</h1>
+        <p>Ödünç ve iade işlemleri, gecikenler, yeni kitaplar</p>
+      </div>
       <BildirimKutusu bildirim={bildirim} />
 
       <div className="izgara">
