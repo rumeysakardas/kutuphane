@@ -49,10 +49,21 @@ Uygulama: http://localhost:5173, API belgesi: http://localhost:8000/docs
 | Rol | Kullanıcı adı | Şifre |
 |---|---|---|
 | Kütüphaneci | kutuphaneci | kutup12345 |
-
-Giriş sayfasında önce "Üye" ya da "Kütüphaneci" seçilir.
 | Üye (gecikmiş ödüncü var) | ayse | ayse12345 |
 | Üye (bekleyen rezervasyonu var) | mehmet | mehmet12345 |
+
+Giriş sayfasında önce "Üye" ya da "Kütüphaneci" seçilir.
+
+### Docker ile çalıştırma
+
+Docker Desktop ya da Docker Engine yeterlidir; Python ve Node gerekmez. `sunucu/.env` hazır olmalıdır.
+
+```
+docker compose up --build
+```
+
+Uygulama: http://localhost:8090. Örnek veri ilk açılışta yüklenir. `docker compose down` veriyi
+korur, `docker compose down -v` siler.
 
 ### Testler
 
@@ -70,8 +81,11 @@ npm run build
 |---|---|---|
 | POST | `/auth/kayit`, `/auth/token` | Herkes |
 | GET | `/auth/ben` | Giriş yapan |
-| GET | `/kitaplar?kategori=&q=&sayfa=&boyut=` | Herkes |
-| GET | `/kitaplar/sayi`, `/kitaplar/kategoriler`, `/kitaplar/{id}` | Herkes |
+| GET | `/kitaplar?kategori=&q=&rafta=&sayfa=&boyut=` | Herkes |
+| GET | `/kitaplar/sayi`, `/kitaplar/kategoriler`, `/kitaplar/{id}`, `/kitaplar/{id}/kapak`, `/siniflar` | Herkes |
+| GET | `/web-katalog?q=` | Kütüphaneci |
+| PUT, DELETE | `/kitaplar/{id}/kapak` | Kütüphaneci |
+| WebSocket | `/ws` (ilk mesaj token) | Üye |
 | POST, PUT, DELETE | `/kitaplar`, `/kitaplar/{id}` | Kütüphaneci |
 | POST | `/kitaplar/{id}/nushalar` | Kütüphaneci |
 | GET | `/nushalar?barkod=` | Kütüphaneci |
@@ -92,7 +106,23 @@ npm run build
 
 Kütüphaneci de bankoda barkod ve üye numarasıyla ödünç verebilir.
 
+## Kitap ekleme nasıl denenir
+
+1. `kutuphaneci` ile girin, "Kitap ekle" sayfasını açın.
+2. ISBN (ör. `9789750719387`), kitap adı ya da yazar yazıp "Web'de ara" düğmesine basın (internet gerekir).
+3. Sonucu seçin, bilgileri denetleyin, konu ve nüsha sayısını girip kaydedin.
+
+- **Barkod**, 14 hanedir: `3` + kurum kodu (4) + sıra (8) + denetim rakamı (Luhn). Kurum kodu `.env`
+  içindeki `KURUM_KODU`'dur; `0061` örnek değerdir.
+- **Yer numarası**, Dewey konu numarası + yazar soyadının ilk üç harfi + yıldır: `894.3533 ALİ 1943`.
+
 ## Ek puan maddeleri ve nasıl denenir
+
+- **E1, canlı bildirim (WebSocket):** `ayse` ile bir tarayıcıda, `kutuphaneci` ile gizli pencerede
+  girin. `ayse`, "Tutunamayanlar" kitabını rezerve etsin; kütüphaneci "Ödünç ve iade" sayfasından bu
+  kitabı iade alsın. `ayse`'nin açık sekmesine yenilemeden "Sıranız geldi" bildirimi düşer.
+- **E2, docker compose:** Yukarıdaki "Docker ile çalıştırma" bölümü. nginx istemciyi sunar ve `/api`
+  isteklerini sunucuya iletir; SQLite dosyası `veri` hacminde kalır.
 
 - **E3, güvenlik sertleştirme:** Yanlış şifreyle 5 kez giriş yapın; altıncı deneme 429 döner ve
   kaç saniye bekleneceğini yazar. Sınır `.env` içindeki `GIRIS_SINIRI` ile değişir. Güvenlik
@@ -104,15 +134,15 @@ Kütüphaneci de bankoda barkod ve üye numarasıyla ödünç verebilir.
 
 ## Kitap kapakları
 
-Kapaklar telifli görseller değil, `istemci/src/kapaklar/cizimler.tsx` içindeki SVG çizimlerdir.
-`kapakSec` başlığa uyan çizimi seçer; uyan yoksa başlıktan hesaplanan renk ve genel desen kullanılır.
-Böylece yeni eklenen kitap da kapaksız kalmaz. Yazı tipleri (Literata, Figtree) projeyle birlikte gelir.
+Kütüphaneci kitabı web'de bulursa kapak Open Library'den bir kez indirilir ve veritabanında saklanır;
+ziyaretçinin tarayıcısı dış siteye bağlanmaz. Kapağı olmayan kitap `istemci/src/kapaklar/` içindeki
+SVG çizimlerden birini, uyan yoksa başlıktan hesaplanan genel deseni kullanır.
 
 ## Bilinen eksikler
 
-- "Hazır" rezervasyon nüshayı kilitlemez; kütüphanecinin sıradaki üyeyi gözetmesi gerekir.
+- "Hazır" rezervasyonda başka üye kitabı kendisi alamaz, ancak kütüphaneci bankodan verebilir.
 - Kitap ya da nüsha silinince geçmiş ödünç kayıtları da silinir.
 - Token 60 dakika geçerlidir, yenileme yoktur; süre dolunca yeniden giriş yapılır.
 - Hatalı giriş sayacı bellektedir; sunucu yeniden başlayınca sıfırlanır.
-- Kitaba fotoğraf kapak yüklenemez.
-- Canlı bildirim (WebSocket) yoktur; sayfa yenilenince güncel durum görünür.
+- Web araması Open Library'ye bağlıdır; Türkçe kitapların bir bölümü ya da kapağı orada yoktur.
+- Canlı bildirim yalnız o anda açık sekmeye gider; tek sunucu süreci varsayılır.

@@ -15,9 +15,9 @@ tr{break-inside:avoid} figure img,img{max-height:88mm;width:auto!important;heigh
 <h2>1. Giriş ve roller</h2>
 <p>Uygulama, bir kampüs kütüphanesinin katalog, ödünç, iade ve rezervasyon işlerini web üzerinden yürütür. Aynı kitabın birden çok nüshası olabilir; ödünç nüshaya, rezervasyon ise kitaba yapılır.</p>
 <table><tr><th>Rol<th>Yapabildikleri
-<tr><td>Ziyaretçi<td>Katalogda arar, kategoriye göre süzer, nüsha durumlarını görür.
+<tr><td>Ziyaretçi<td>Katalogda arar, kategoriye göre süzer, nüsha durumlarını ve yer numarasını görür.
 <tr><td>Üye<td>Raftaki kitabı kendisi ödünç alır, rafta kalmayanı rezerve eder, kendi rezervasyonunu iptal eder, ödünçlerini görür, süreyi bir kez uzatır.
-<tr><td>Kütüphaneci<td>Kitap ve nüshaları yönetir, bankoda barkodla ödünç verir, iade alır, gecikmiş ödünçleri listeler.</table>
+<tr><td>Kütüphaneci<td>Kitap ve nüshaları yönetir, bankoda barkodla ödünç verir, iade alır, gecikmiş ödünçleri listeler; kitabı web’de bulup kapağıyla ekler.</table>
 
 <h2>2. Mimari ve klasör yapısı</h2>
 <figure><svg viewBox="0 0 640 92" width="100%" role="img" aria-label="Tarayıcıdan veritabanına istek akışı">
@@ -26,48 +26,51 @@ tr{break-inside:avoid} figure img,img{max-height:88mm;width:auto!important;heigh
 <rect x="221" y="16" width="120" height="60" rx="5"/><text class="b" x="281" y="42" text-anchor="middle">FastAPI rotaları</text><text x="281" y="60" text-anchor="middle">:8000</text>
 <rect x="391" y="16" width="120" height="60" rx="5"/><text class="b" x="451" y="42" text-anchor="middle">Servis, ORM</text><text x="451" y="60" text-anchor="middle">SQLAlchemy 2</text>
 <rect x="561" y="16" width="78" height="60" rx="5"/><text class="b" x="600" y="50" text-anchor="middle">SQLite</text>
-<g marker-end="url(#o)"><path d="M131 46H219" marker-end="url(#o)"/><path d="M341 46H389" marker-end="url(#o)"/><path d="M511 46H559" marker-end="url(#o)"/></g><text x="175" y="38" text-anchor="middle">JSON, JWT</text></svg>
+<g marker-end="url(#o)"><path d="M131 46H219" marker-end="url(#o)"/><path d="M341 46H389" marker-end="url(#o)"/><path d="M511 46H559" marker-end="url(#o)"/></g><text x="175" y="38" text-anchor="middle">JSON, JWT, WS</text></svg>
 <figcaption>Şekil 1. İsteğin izlediği yol.</figcaption></figure>
 <pre>sunucu/app/   main.py, ayarlar.py, veritabani.py, orm_modeller.py, modeller.py
               guvenlik.py (bcrypt, JWT)   bagimliliklar.py (401/403 denetimi)
               guvenlik_katmani.py (giriş hız sınırı, güvenlik başlıkları)
               kutuphane_servisi.py (ödünç ve rezervasyon kuralları)
+              kunye.py (barkod, yer numarası)   web_katalog.py (Open Library)
+              canli_bildirim.py (WebSocket)
               rotalar/ (auth, kitaplar, oduncler, rezervasyonlar)   tohum.py
 sunucu/testler/   pytest testleri
-istemci/src/  api/  context/  hooks/  bilesenler/  kapaklar/  sayfalar/</pre>
+istemci/src/  api/  context/  hooks/  bilesenler/  kapaklar/  sayfalar/
+docker-compose.yml, sunucu/Dockerfile, istemci/Dockerfile, istemci/nginx.conf</pre>
 <p>Rotalar yalnız HTTP ile ilgilenir. Birden çok tabloyu değiştiren kurallar <code>KutuphaneServisi</code> sınıfındadır. ORM modelleri ile API modelleri ayrıdır; bu sayede örneğin şifre özeti hiçbir cevapta yer almaz.</p>
 
-<p>Kitap kapakları telifli görseller yerine SVG çizimlerdir. <code>kapakSec</code> başlığa uyan çizimi seçer; uyan yoksa başlıktan hesaplanan renk ve genel bir desen kullanır. Bu yüzden veritabanında kapak alanı yoktur ve yeni eklenen kitap da kapaksız kalmaz.</p>
-
-<p>Ders yığını dışındaki tek çalışma zamanı eklentisi <code>@fontsource-variable</code> yazı tipi paketleridir (Literata, Figtree). Yazı tiplerini projeyle birlikte sunar; sayfa dış bir siteye bağlanmaz.</p>
+<p>Kitap bilgisi ve kapağı Open Library’den (openlibrary.org) alınır; kapak bir kez indirilip veritabanında saklanır. Kapağı olmayan kitapta <code>kapakSec</code> başlığa göre bir SVG çizim seçer. Ders yığını dışındaki tek çalışma zamanı paketi <code>@fontsource-variable</code> yazı tipleridir (Literata, Figtree); yazı tipini dış siteden değil projeden sunmak için kullanılır.</p>
 
 <h2>3. Varlık-ilişki şeması</h2>
-<figure><svg viewBox="0 0 640 262" width="100%" role="img" aria-label="Beş tablo ve aralarındaki 1-N ilişkiler">
+<figure><svg viewBox="0 0 640 275" width="100%" role="img" aria-label="Altı tablo ve aralarındaki 1-N ilişkiler">
 <rect x="1" y="8" width="150" height="96" rx="4"/><text class="b" x="11" y="28">kitaplar</text><text x="11" y="47">id, isbn (benzersiz)</text><text x="11" y="64">baslik, yazar</text><text x="11" y="81">yayin_yili, kategori</text>
 <rect x="245" y="8" width="150" height="96" rx="4"/><text class="b" x="255" y="28">nushalar</text><text x="255" y="47">id, kitap_id</text><text x="255" y="64">barkod (benzersiz)</text><text x="255" y="81">durum</text>
 <rect x="489" y="8" width="150" height="112" rx="4"/><text class="b" x="499" y="28">oduncler</text><text x="499" y="47">id, nusha_id, kullanici_id</text><text x="499" y="64">alis_tarihi, iade_tarihi</text><text x="499" y="81">son_iade_tarihi</text><text x="499" y="98">durum, uzatildi</text>
 <rect x="1" y="168" width="150" height="80" rx="4"/><text class="b" x="11" y="188">rezervasyonlar</text><text x="11" y="207">id, kitap_id, kullanici_id</text><text x="11" y="224">olusturma_zamani</text><text x="11" y="241">durum</text>
+<rect x="245" y="168" width="150" height="80" rx="4"/><text class="b" x="255" y="188">kitap_kapaklari</text><text x="255" y="207">kitap_id (birincil)</text><text x="255" y="224">kapak_no, jpeg</text>
 <rect x="469" y="168" width="170" height="80" rx="4"/><text class="b" x="479" y="188">kullanicilar</text><text x="479" y="207">id, sifre_ozeti, rol</text><text x="479" y="224">kullanici_adi (benzersiz)</text>
-<path d="M151 50H245M395 50H489M76 104V168M564 168V120M469 208H151"/>
-<text x="157" y="44">1</text><text x="230" y="44">N</text><text x="401" y="44">1</text><text x="474" y="44">N</text><text x="82" y="120">1</text><text x="82" y="162">N</text><text x="570" y="162">1</text><text x="570" y="136">N</text><text x="455" y="202">1</text><text x="157" y="202">N</text></svg>
-<figcaption>Şekil 2. Tablolar ve 1–N ilişkiler.</figcaption></figure>
+<path d="M151 50H245M395 50H489M76 104V168M564 168V120M130 104V136H320V168M554 248V268H76V248"/>
+<text x="157" y="44">1</text><text x="230" y="44">N</text><text x="401" y="44">1</text><text x="474" y="44">N</text><text x="82" y="120">1</text><text x="82" y="162">N</text><text x="570" y="162">1</text><text x="570" y="136">N</text><text x="136" y="120">1</text><text x="326" y="162">1</text><text x="560" y="262">1</text><text x="62" y="263">N</text></svg>
+<figcaption>Şekil 2. Tablolar ve ilişkiler (kapak 1–1, diğerleri 1–N).</figcaption></figure>
 <p>Veritabanı düzeyindeki kısıtlar: benzersiz <code>isbn</code>, <code>barkod</code> ve <code>kullanici_adi</code>; yabancı anahtar denetimi; bir nüshanın tek aktif ödüncü olmasını sağlayan kısmi UNIQUE indeks.</p>
 
 <h2>4. Uç noktalar ve yetki matrisi</h2>
 <table><tr><th>Uç nokta<th>Ziyaretçi<th>Üye<th>Kütüphaneci<th>Olası hatalar
 <tr><td>POST /auth/kayit, /auth/token<td>Evet<td>Evet<td>Evet<td>401, 409, 422, 429
 <tr><td>GET /auth/ben<td>401<td>Evet<td>Evet<td>401
-<tr><td>GET /kitaplar, /kitaplar/sayi, /kitaplar/kategoriler, /kitaplar/{id}<td>Evet<td>Evet<td>Evet<td>404, 422
+<tr><td>GET /kitaplar, /kitaplar/sayi, /kitaplar/kategoriler, /kitaplar/{id}, /kitaplar/{id}/kapak, /siniflar<td>Evet<td>Evet<td>Evet<td>404, 422
 <tr><td>POST, PUT, DELETE /kitaplar<td>401<td>403<td>Evet<td>404, 409, 422
-<tr><td>POST /kitaplar/{id}/nushalar<td>401<td>403<td>Evet<td>404, 409
-<tr><td>GET, PATCH, DELETE /nushalar<td>401<td>403<td>Evet<td>404, 409, 422
+<tr><td>GET /web-katalog; PUT, DELETE /kitaplar/{id}/kapak<td>401<td>403<td>Evet<td>404, 422, 502
+<tr><td>POST /kitaplar/{id}/nushalar; GET, PATCH, DELETE /nushalar<td>401<td>403<td>Evet<td>404, 409, 422
 <tr><td>GET, POST /oduncler<td>401<td>403<td>Evet<td>404, 409
 <tr><td>POST /oduncler/{id}/iade<td>401<td>403<td>Evet<td>404, 409
 <tr><td>POST /oduncler/benim (kendisi ödünç alır)<td>401<td>Evet<td>403<td>404, 409
 <tr><td>GET /oduncler/benim, /rezervasyonlar/benim<td>401<td>Kendisi<td>403<td>
 <tr><td>POST /oduncler/{id}/uzat<td>401<td>Sahibi<td>403<td>403, 404, 409
 <tr><td>POST /rezervasyonlar<td>401<td>Evet<td>403<td>404, 409
-<tr><td>DELETE /rezervasyonlar/{id}<td>401<td>Sahibi<td>403<td>403, 404, 409</table>
+<tr><td>DELETE /rezervasyonlar/{id}<td>401<td>Sahibi<td>403<td>403, 404, 409
+<tr><td>WS /ws (canlı bildirim)<td>1008<td>Kendisi<td>Boş<td>1008</table>
 
 <h2>5. Tasarım kararları</h2>
 <h3>Ödünç iki yoldan alınır, kural tek yerdedir</h3>
@@ -76,6 +79,12 @@ istemci/src/  api/  context/  hooks/  bilesenler/  kapaklar/  sayfalar/</pre>
 <p>Servis, nüshanın rafta olduğunu denetler ve anlaşılır bir mesaj döner. Kısmi UNIQUE indeks ise koddaki bir hata durumunda bile kuralı korur. Düz bir UNIQUE kullanılamazdı, çünkü iade edilmiş kayıtlar saklandığı için aynı nüsha tabloda birçok kez geçer.</p>
 <pre>Index("ux_oduncler_aktif_nusha", Odunc.nusha_id, unique=True,
       sqlite_where=(Odunc.durum == "aktif"))</pre>
+<h3>Barkod ve yer numarası kütüphane düzenindedir</h3>
+<p>Barkod 14 hanedir: 3, kurum kodu, 8 haneli sıra ve Luhn denetim rakamı. Denetim rakamı yanlış yazılan tek haneyi ortaya çıkarır. Sıra numarası yazma kilidi altında verildiği için iki nüsha aynı numarayı almaz. Yer numarası Dewey konu numarası, yazar soyadının ilk üç harfi ve yıldır; bu alanlardan hesaplandığı için ayrıca saklanmaz.</p>
+<h3>Web’de aramayı tarayıcı değil sunucu yapar</h3>
+<p>Kapağın saklanması ve yetki denetimi (yalnız kütüphaneci) sunucuda olmalıdır. İstemci adres göndermez, yalnız arama metni ve kapak numarası gönderir. Web’den gelen bilgi hatalı olabildiği için doğrudan kaydedilmez, kütüphaneci formda denetler.</p>
+<h3>Canlı bildirimde token adreste taşınmaz</h3>
+<p>Kitap iade edilince sıradaki üyenin açık sekmesine WebSocket ile mesaj gider. Tarayıcı WebSocket’e Authorization başlığı ekleyemez; adresteki token da günlüklere yazılırdı. Bu yüzden token ilk mesajda gönderilir, geçersizse bağlantı 1008 ile kapanır.</p>
 <h3>Yazan işlemler BEGIN IMMEDIATE ile başlar</h3>
 <p>“En çok üç ödünç” kuralı bir indeksle ifade edilemez. Aynı üye için iki istek aynı anda gelirse ikisi de sayıyı iki görüp dördüncü ödüncü oluşturabilirdi. Yazma kilidi denetimden önce alındığı için istekler sıraya girer. Sekiz iş parçacıklı bir test bunu sınar: tam üç istek başarılı olur, beşi 409 alır.</p>
 <h3>Rol ve sahiplik sunucuda denetlenir</h3>
@@ -85,24 +94,28 @@ istemci/src/  api/  context/  hooks/  bilesenler/  kapaklar/  sayfalar/</pre>
 <h3>Süzgeçler URL’de durur</h3>
 <p>Kategori, arama ve sayfa numarası <code>useSearchParams</code> ile adreste tutulur; bağlantı paylaşılabilir, geri tuşu çalışır.</p>
 
-<h2 style="break-before:page">6. Kısa tehdit modeli</h2>
+<h2>6. Kısa tehdit modeli</h2>
 <table><tr><th>Tehdit<th>Önlem<th>Kalan risk
 <tr><td>Şifre deneme (brute force)<td>Bir IP’den dakikada 5 hatalı girişten sonra 429; şifreler bcrypt özetiyle saklanır<td>Çok sayıda IP kullanan saldırgan; sayaç bellekte tutulur
 <tr><td>Başkasının kaydına erişim (IDOR)<td>Kullanıcı kimliği token’dan alınır, sahiplik sunucuda denetlenir (403)<td>Yeni eklenen rotada denetimin unutulması; testlerle sınanır
 <tr><td>Yetki yükseltme<td>Kayıtta rol alınmaz, rol her istekte veritabanından okunur<td>Kütüphaneci şifresinin çalınması
 <tr><td>SQL enjeksiyonu<td>Sorgular SQLAlchemy ile parametreli; aramada en çok 100 karakter<td>Düşük
 <tr><td>XSS ile token çalma<td>Metinler JSX’te düz metin; token 60 dakika geçerli<td>Token localStorage’da olduğu için bir açık bulunursa okunabilir
-<tr><td>Sayfanın çerçeveye alınması<td>API cevaplarında X-Frame-Options, CSP ve nosniff<td>İstemciyi sunan üretim sunucusunda da ayarlanmalıdır
+<tr><td>Sunucunun başka adrese yönlendirilmesi (SSRF)<td>Open Library adresleri kodda sabit; kapak numarası tamsayı, boyut 3 MB ile sınırlı, yalnız JPEG kabul edilir<td>Open Library’nin yönlendirdiği adreslere güvenilir
+<tr><td>Sayfanın çerçeveye alınması<td>API cevaplarında ve nginx’te X-Frame-Options, CSP ve nosniff<td>Geliştirme sunucusunda (Vite) istemci için ayarlı değildir
 <tr><td>Ağ dinleme<td>Yerel geliştirmede HTTP kullanılır<td>Gerçek kullanımda HTTPS zorunludur</table>
 
 <h2>7. Ekran görüntüleri</h2>
-<figure><img src="ekranlar/1-katalog.png"><figcaption>Şekil 3. Katalog: arama, kategori süzgeci ve sayfalama.</figcaption></figure>
-<figure><img src="ekranlar/3-hesabim.png"><figcaption>Şekil 4. Üyenin hesabı; gecikmiş ödünç işaretlidir.</figcaption></figure>
+<figure><img src="ekranlar/1-katalog.png"><figcaption>Şekil 3. Katalog: arama, konu süzgeci ve görünüm seçimi.</figcaption></figure>
+<figure><img src="ekranlar/3-hesabim.png"><figcaption>Şekil 4. Üyenin ödünçleri ve üye kartı; gecikmiş ödünç işaretlidir.</figcaption></figure>
 <figure><img src="ekranlar/5-hata-409.png"><figcaption>Şekil 5. Kütüphaneci paneli; ödünçteki nüsha yeniden verilmek istenince 409 mesajı.</figcaption></figure>
 <figure><img src="ekranlar/2-kitap-detay.png"><figcaption>Şekil 6. Kitap ayrıntısı; aynı kitap için ikinci rezervasyon 409 döner.</figcaption></figure>
 
+<figure><img src="ekranlar/13-kitap-ekle.png"><figcaption>Şekil 7. Yeni kitap: bilgi ve kapak web’den gelir.</figcaption></figure>
+<figure><img src="ekranlar/16-canli-bildirim.png"><figcaption>Şekil 8. İade edilen kitap için canlı bildirim.</figcaption></figure>
+
 <h2 style="break-before:page">8. Test özeti</h2>
-<p>49 pytest testinin tamamı geçmektedir. TypeScript tip denetimi (<code>npx tsc --noEmit</code>) ve derleme hatasızdır.</p>
+<p>63 pytest testinin tamamı geçmektedir. TypeScript tip denetimi (<code>npx tsc --noEmit</code>) ve derleme hatasızdır.</p>
 <table><tr><th>Dosya<th>Test<th>Kapsam
 <tr><td>test_auth.py<td>6<td>Kayıt, giriş, bozuk ve süresi dolmuş token
 <tr><td>test_kitaplar.py<td>13<td>Katalog, yetki (401/403), benzersizlik, süzgeç, sayfalama, arama
@@ -110,11 +123,14 @@ istemci/src/  api/  context/  hooks/  bilesenler/  kapaklar/  sayfalar/</pre>
 <tr><td>test_odunc_al.py<td>6<td>Self servis ödünç, yetki (401/403), limit, sıraya ayrılan nüsha
 <tr><td>test_rezervasyonlar.py<td>6<td>Sıra, sahiplik, tekrar denemesi, tamamlanma
 <tr><td>test_guvenlik.py<td>4<td>Hatalı giriş sınırı, sürenin dolması, güvenlik başlıkları
+<tr><td>test_kunye.py<td>5<td>Barkod ve denetim rakamı, yer numarası, sıranın ilerlemesi
+<tr><td>test_web_katalog.py<td>7<td>Web araması (sahte cevapla), yetki, kapak saklama, 502
+<tr><td>test_canli_bildirim.py<td>2<td>Bildirimin yalnız sıradaki üyeye gitmesi, geçersiz token
 <tr><td>test_saglik.py<td>1<td>Sunucunun açılması</table>
 
 <h2>9. Kaynaklar ve YZ kullanımı</h2>
-<p>Kaynaklar: IST4017 ders notları ve dönem projesi belgesi.</p>
+<p>Kaynaklar: IST4017 ders notları ve dönem projesi belgesi; kitap verisi ve kapaklar için Open Library.</p>
 <table><tr><th>Araç<th>Ne için?<th>Etkilenen dosyalar<th>Nasıl doğrulandı?
-<tr><td>Claude (Claude Code)<td>Proje iskeleti, sunucu ve istemci kodunun yazımı<td>sunucu/app, istemci/src<td>49 pytest testi, tip denetimi, tarayıcıda uçtan uca deneme
+<tr><td>Claude (Claude Code)<td>Proje iskeleti, sunucu ve istemci kodunun yazımı<td>sunucu/app, istemci/src, Docker dosyaları<td>63 pytest testi, tip denetimi, tarayıcıda uçtan uca deneme
 <tr><td>Claude (Claude Code)<td>Testlerin, README’nin ve bu raporun taslağı<td>sunucu/testler, README.md, rapor<td>Testler çalıştırıldı</table>
 </html>
