@@ -37,7 +37,7 @@ def test_yeni_ya_da_bulunan_nusha_sirayi_ilerletir(
     kitap = kitap_ekle("B1")
     nusha = f"/nushalar/{kitap['nushalar'][0]['id']}"
     istemci.patch(nusha, json={"durum": "kayip"}, headers=kutuphaneci)
-    ikinci = giris("mehmet")
+    ikinci = giris("zeynep")
     for baslik in (uye, ikinci):
         istemci.post("/rezervasyonlar", json={"kitapId": kitap["id"]}, headers=baslik)
 

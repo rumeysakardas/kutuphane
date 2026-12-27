@@ -35,7 +35,7 @@ def test_ayni_kitabin_ikinci_nushasi_alinamaz(istemci, uye, kitap_ekle):
 
 def test_rafta_yoksa_409_kitap_yoksa_404(istemci, giris, uye, kitap_ekle):
     kitap = kitap_ekle("B1")
-    al(istemci, kitap, giris("mehmet"))
+    al(istemci, kitap, giris("zeynep"))
     assert al(istemci, kitap, uye).status_code == 409
     assert al(istemci, {"id": 999}, uye).status_code == 404
 
@@ -50,7 +50,7 @@ def test_ayrilan_nusha_yalniz_sirasi_gelene(istemci, giris, uye, kutuphaneci, ki
     odunc = al(istemci, kitap, giris("okur")).json()
     istemci.post("/rezervasyonlar", json={"kitapId": kitap["id"]}, headers=uye)
     istemci.post(f"/oduncler/{odunc['id']}/iade", headers=kutuphaneci)
-    assert al(istemci, kitap, giris("mehmet")).status_code == 409
+    assert al(istemci, kitap, giris("zeynep")).status_code == 409
     assert al(istemci, kitap, uye).status_code == 201
     [rezervasyon] = istemci.get("/rezervasyonlar/benim", headers=uye).json()
     assert rezervasyon["durum"] == "tamamlandi"
