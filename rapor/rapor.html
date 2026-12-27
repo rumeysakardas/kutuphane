@@ -16,8 +16,8 @@ tr{break-inside:avoid} figure img,img{max-height:88mm;width:auto!important;heigh
 <p>Uygulama, bir kampüs kütüphanesinin katalog, ödünç, iade ve rezervasyon işlerini web üzerinden yürütür. Aynı kitabın birden çok nüshası olabilir; ödünç nüshaya, rezervasyon ise kitaba yapılır.</p>
 <table><tr><th>Rol<th>Yapabildikleri
 <tr><td>Ziyaretçi<td>Katalogda arar, kategoriye göre süzer, nüsha durumlarını görür.
-<tr><td>Üye<td>Rafta kalmayan kitabı rezerve eder, kendi rezervasyonunu iptal eder, ödünçlerini görür, süreyi bir kez uzatır.
-<tr><td>Kütüphaneci<td>Kitap ve nüshaları yönetir, ödünç verir, iade alır, gecikmiş ödünçleri listeler.</table>
+<tr><td>Üye<td>Raftaki kitap için ödünç talebi gönderir, rafta kalmayanı rezerve eder, kendi rezervasyonunu iptal eder, ödünçlerini görür, süreyi bir kez uzatır.
+<tr><td>Kütüphaneci<td>Kitap ve nüshaları yönetir, talepleri onaylar, barkodla ödünç verir, iade alır, gecikmiş ödünçleri listeler.</table>
 
 <h2>2. Mimari ve klasör yapısı</h2>
 <figure><svg viewBox="0 0 640 92" width="100%" role="img" aria-label="Tarayıcıdan veritabanına istek akışı">
@@ -39,15 +39,18 @@ istemci/src/  api/  context/  hooks/  bilesenler/  kapaklar/  sayfalar/</pre>
 
 <p>Kitap kapakları telifli görseller yerine SVG çizimlerdir. <code>kapakSec</code> başlığa uyan çizimi seçer; uyan yoksa başlıktan hesaplanan renk ve genel bir desen kullanır. Bu yüzden veritabanında kapak alanı yoktur ve yeni eklenen kitap da kapaksız kalmaz.</p>
 
+<p>Ders yığını dışındaki tek çalışma zamanı eklentisi <code>@fontsource-variable</code> yazı tipi paketleridir (Literata, Figtree). Yazı tiplerini projeyle birlikte sunar; sayfa dış bir siteye bağlanmaz.</p>
+
 <h2>3. Varlık-ilişki şeması</h2>
-<figure><svg viewBox="0 0 640 262" width="100%" role="img" aria-label="Beş tablo ve aralarındaki 1-N ilişkiler">
+<figure><svg viewBox="0 0 640 275" width="100%" role="img" aria-label="Altı tablo ve aralarındaki 1-N ilişkiler">
 <rect x="1" y="8" width="150" height="96" rx="4"/><text class="b" x="11" y="28">kitaplar</text><text x="11" y="47">id, isbn (benzersiz)</text><text x="11" y="64">baslik, yazar</text><text x="11" y="81">yayin_yili, kategori</text>
 <rect x="245" y="8" width="150" height="96" rx="4"/><text class="b" x="255" y="28">nushalar</text><text x="255" y="47">id, kitap_id</text><text x="255" y="64">barkod (benzersiz)</text><text x="255" y="81">durum</text>
 <rect x="489" y="8" width="150" height="112" rx="4"/><text class="b" x="499" y="28">oduncler</text><text x="499" y="47">id, nusha_id, kullanici_id</text><text x="499" y="64">alis_tarihi, iade_tarihi</text><text x="499" y="81">son_iade_tarihi</text><text x="499" y="98">durum, uzatildi</text>
 <rect x="1" y="168" width="150" height="80" rx="4"/><text class="b" x="11" y="188">rezervasyonlar</text><text x="11" y="207">id, kitap_id, kullanici_id</text><text x="11" y="224">olusturma_zamani</text><text x="11" y="241">durum</text>
 <rect x="469" y="168" width="170" height="80" rx="4"/><text class="b" x="479" y="188">kullanicilar</text><text x="479" y="207">id, sifre_ozeti, rol</text><text x="479" y="224">kullanici_adi (benzersiz)</text>
-<path d="M151 50H245M395 50H489M76 104V168M564 168V120M469 208H151"/>
-<text x="157" y="44">1</text><text x="230" y="44">N</text><text x="401" y="44">1</text><text x="474" y="44">N</text><text x="82" y="120">1</text><text x="82" y="162">N</text><text x="570" y="162">1</text><text x="570" y="136">N</text><text x="455" y="202">1</text><text x="157" y="202">N</text></svg>
+<rect x="245" y="168" width="150" height="80" rx="4"/><text class="b" x="255" y="188">talepler</text><text x="255" y="207">id, kitap_id, kullanici_id</text><text x="255" y="224">olusturma_zamani</text><text x="255" y="241">durum</text>
+<path d="M151 50H245M395 50H489M76 104V168M564 168V120M469 208H395M130 104V136H320V168M554 248V268H76V248"/>
+<text x="157" y="44">1</text><text x="230" y="44">N</text><text x="401" y="44">1</text><text x="474" y="44">N</text><text x="82" y="120">1</text><text x="82" y="162">N</text><text x="570" y="162">1</text><text x="570" y="136">N</text><text x="455" y="202">1</text><text x="401" y="202">N</text><text x="136" y="120">1</text><text x="326" y="162">N</text><text x="560" y="262">1</text><text x="62" y="263">N</text></svg>
 <figcaption>Şekil 2. Tablolar ve 1–N ilişkiler.</figcaption></figure>
 <p>Veritabanı düzeyindeki kısıtlar: benzersiz <code>isbn</code>, <code>barkod</code> ve <code>kullanici_adi</code>; yabancı anahtar denetimi; bir nüshanın tek aktif ödüncü olmasını sağlayan kısmi UNIQUE indeks.</p>
 
@@ -61,13 +64,15 @@ istemci/src/  api/  context/  hooks/  bilesenler/  kapaklar/  sayfalar/</pre>
 <tr><td>GET, PATCH, DELETE /nushalar<td>401<td>403<td>Evet<td>404, 409, 422
 <tr><td>GET, POST /oduncler<td>401<td>403<td>Evet<td>404, 409
 <tr><td>POST /oduncler/{id}/iade<td>401<td>403<td>Evet<td>404, 409
-<tr><td>GET /oduncler/benim<td>401<td>Kendisi<td>403<td>
+<tr><td>GET /talepler; POST /talepler/{id}/onayla, /reddet<td>401<td>403<td>Evet<td>404, 409
+<tr><td>GET /oduncler/benim, /talepler/benim, /rezervasyonlar/benim<td>401<td>Kendisi<td>403<td>
 <tr><td>POST /oduncler/{id}/uzat<td>401<td>Sahibi<td>403<td>403, 404, 409
-<tr><td>POST /rezervasyonlar<td>401<td>Evet<td>403<td>404, 409
-<tr><td>GET /rezervasyonlar/benim<td>401<td>Kendisi<td>403<td>
-<tr><td>DELETE /rezervasyonlar/{id}<td>401<td>Sahibi<td>403<td>403, 404, 409</table>
+<tr><td>POST /talepler, /rezervasyonlar<td>401<td>Evet<td>403<td>404, 409
+<tr><td>DELETE /talepler/{id}, /rezervasyonlar/{id}<td>401<td>Sahibi<td>403<td>403, 404, 409</table>
 
 <h2>5. Tasarım kararları</h2>
+<h3>Üye ister, kütüphaneci verir</h3>
+<p>Ödünç verme yetkisi yalnız kütüphanecidedir. Üye raftaki kitap için talep oluşturur; onay, barkodla ödünç vermeyle aynı metodu (<code>_odunc_kaydet</code>) kullanır. Böylece 14 gün, üç kitap sınırı ve tek aktif ödünç kuralları iki yolda da aynıdır. Rezervasyon sırası gelen üyeye ayrılan nüsha için başkası talep açamaz.</p>
 <h3>Tek aktif ödünç kuralı iki yerde uygulanır</h3>
 <p>Servis, nüshanın rafta olduğunu denetler ve anlaşılır bir mesaj döner. Kısmi UNIQUE indeks ise koddaki bir hata durumunda bile kuralı korur. Düz bir UNIQUE kullanılamazdı, çünkü iade edilmiş kayıtlar saklandığı için aynı nüsha tabloda birçok kez geçer.</p>
 <pre>Index("ux_oduncler_aktif_nusha", Odunc.nusha_id, unique=True,
@@ -81,7 +86,7 @@ istemci/src/  api/  context/  hooks/  bilesenler/  kapaklar/  sayfalar/</pre>
 <h3>Süzgeçler URL’de durur</h3>
 <p>Kategori, arama ve sayfa numarası <code>useSearchParams</code> ile adreste tutulur; bağlantı paylaşılabilir, geri tuşu çalışır.</p>
 
-<h2>6. Kısa tehdit modeli</h2>
+<h2 style="break-before:page">6. Kısa tehdit modeli</h2>
 <table><tr><th>Tehdit<th>Önlem<th>Kalan risk
 <tr><td>Şifre deneme (brute force)<td>Bir IP’den dakikada 5 hatalı girişten sonra 429; şifreler bcrypt özetiyle saklanır<td>Çok sayıda IP kullanan saldırgan; sayaç bellekte tutulur
 <tr><td>Başkasının kaydına erişim (IDOR)<td>Kullanıcı kimliği token’dan alınır, sahiplik sunucuda denetlenir (403)<td>Yeni eklenen rotada denetimin unutulması; testlerle sınanır
@@ -98,11 +103,12 @@ istemci/src/  api/  context/  hooks/  bilesenler/  kapaklar/  sayfalar/</pre>
 <figure><img src="ekranlar/2-kitap-detay.png"><figcaption>Şekil 6. Kitap ayrıntısı; aynı kitap için ikinci rezervasyon 409 döner.</figcaption></figure>
 
 <h2 style="break-before:page">8. Test özeti</h2>
-<p>43 pytest testinin tamamı geçmektedir. TypeScript tip denetimi (<code>npx tsc --noEmit</code>) ve derleme hatasızdır.</p>
+<p>51 pytest testinin tamamı geçmektedir. TypeScript tip denetimi (<code>npx tsc --noEmit</code>) ve derleme hatasızdır.</p>
 <table><tr><th>Dosya<th>Test<th>Kapsam
 <tr><td>test_auth.py<td>6<td>Kayıt, giriş, bozuk ve süresi dolmuş token
 <tr><td>test_kitaplar.py<td>13<td>Katalog, yetki (401/403), benzersizlik, süzgeç, sayfalama, arama
 <tr><td>test_oduncler.py<td>13<td>Limit, çakışma, iade, gecikme, uzatma, eşzamanlılık
+<tr><td>test_talepler.py<td>8<td>Onay, ret, geri çekme, yetki (401/403), limit, sıraya ayrılan nüsha
 <tr><td>test_rezervasyonlar.py<td>6<td>Sıra, sahiplik, tekrar denemesi, tamamlanma
 <tr><td>test_guvenlik.py<td>4<td>Hatalı giriş sınırı, sürenin dolması, güvenlik başlıkları
 <tr><td>test_saglik.py<td>1<td>Sunucunun açılması</table>
@@ -110,6 +116,6 @@ istemci/src/  api/  context/  hooks/  bilesenler/  kapaklar/  sayfalar/</pre>
 <h2>9. Kaynaklar ve YZ kullanımı</h2>
 <p>Kaynaklar: IST4017 ders notları ve dönem projesi belgesi.</p>
 <table><tr><th>Araç<th>Ne için?<th>Etkilenen dosyalar<th>Nasıl doğrulandı?
-<tr><td>Claude (Claude Code)<td>Proje iskeleti, sunucu ve istemci kodunun yazımı<td>sunucu/app, istemci/src<td>43 pytest testi, tip denetimi, tarayıcıda uçtan uca deneme
+<tr><td>Claude (Claude Code)<td>Proje iskeleti, sunucu ve istemci kodunun yazımı<td>sunucu/app, istemci/src<td>51 pytest testi, tip denetimi, tarayıcıda uçtan uca deneme
 <tr><td>Claude (Claude Code)<td>Testlerin, README’nin ve bu raporun taslağı<td>sunucu/testler, README.md, rapor<td>Testler çalıştırıldı</table>
 </html>

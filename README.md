@@ -78,9 +78,22 @@ npm run build
 | POST | `/oduncler/{id}/iade` | Kütüphaneci |
 | GET | `/oduncler/benim` | Üye |
 | POST | `/oduncler/{id}/uzat` | Üye (sahibi) |
+| POST | `/talepler` | Üye |
+| GET | `/talepler/benim` | Üye |
+| DELETE | `/talepler/{id}` | Üye (sahibi) |
+| GET | `/talepler` | Kütüphaneci |
+| POST | `/talepler/{id}/onayla`, `/talepler/{id}/reddet` | Kütüphaneci |
 | POST | `/rezervasyonlar` | Üye |
 | GET | `/rezervasyonlar/benim` | Üye |
 | DELETE | `/rezervasyonlar/{id}` | Üye (sahibi) |
+
+## Ödünç akışı nasıl denenir
+
+1. `mehmet` ile girin, rafta olan bir kitabı açıp "Ödünç al" düğmesine basın: talep oluşur.
+2. `kutuphaneci` ile girin, "Ödünç ve iade" sayfasında talebi onaylayın: kitap 14 günlüğüne verilir.
+3. `mehmet` ile "Ödünçlerim" sayfasında kalan günü görün; iadeyi kütüphaneci alır.
+
+Kütüphaneci talep olmadan da barkod ve üye numarasıyla ödünç verebilir.
 
 ## Ek puan maddeleri ve nasıl denenir
 
@@ -89,7 +102,7 @@ npm run build
   başlıkları için: `curl -i http://localhost:8000/kitaplar`. Tehdit modeli rapordadır.
 - **E4, metin araması:** Katalogda "YAŞAR" ya da "yaşar" arayın; adres `?q=...` olur, sonuç kategori ve
   sayfayla birlikte çalışır.
-- **E5, süre uzatma:** `ayse` ile girip Hesabım sayfasında "7 gün uzat" düğmesine basın. İkinci
+- **E5, süre uzatma:** `ayse` ile girip Ödünçlerim sayfasında "7 gün uzat" düğmesine basın. İkinci
   uzatma, gecikmiş ödünç ve bekleyeni olan kitap 409 döner.
 
 ## Kitap kapakları
