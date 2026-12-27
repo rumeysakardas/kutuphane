@@ -76,24 +76,19 @@ npm run build
 | PATCH, DELETE | `/nushalar/{id}` | Kütüphaneci |
 | POST, GET | `/oduncler?gecikmis=&aktif=&barkod=` | Kütüphaneci |
 | POST | `/oduncler/{id}/iade` | Kütüphaneci |
-| GET | `/oduncler/benim` | Üye |
+| GET, POST | `/oduncler/benim` | Üye |
 | POST | `/oduncler/{id}/uzat` | Üye (sahibi) |
-| POST | `/talepler` | Üye |
-| GET | `/talepler/benim` | Üye |
-| DELETE | `/talepler/{id}` | Üye (sahibi) |
-| GET | `/talepler` | Kütüphaneci |
-| POST | `/talepler/{id}/onayla`, `/talepler/{id}/reddet` | Kütüphaneci |
 | POST | `/rezervasyonlar` | Üye |
 | GET | `/rezervasyonlar/benim` | Üye |
 | DELETE | `/rezervasyonlar/{id}` | Üye (sahibi) |
 
 ## Ödünç akışı nasıl denenir
 
-1. `mehmet` ile girin, rafta olan bir kitabı açıp "Ödünç al" düğmesine basın: talep oluşur.
-2. `kutuphaneci` ile girin, "Ödünç ve iade" sayfasında talebi onaylayın: kitap 14 günlüğüne verilir.
-3. `mehmet` ile "Ödünçlerim" sayfasında kalan günü görün; iadeyi kütüphaneci alır.
+1. `mehmet` ile girin, rafta olan bir kitabı açıp "Ödünç al" düğmesine basın: kitap hemen 14 günlüğüne sizindir.
+2. "Ödünçlerim" sayfasında kalan günü görün.
+3. `kutuphaneci` ile girin, "Ödünç ve iade" sayfasında kitabı iade alın.
 
-Kütüphaneci talep olmadan da barkod ve üye numarasıyla ödünç verebilir.
+Kütüphaneci de bankoda barkod ve üye numarasıyla ödünç verebilir.
 
 ## Ek puan maddeleri ve nasıl denenir
 
