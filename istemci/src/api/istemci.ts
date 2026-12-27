@@ -12,10 +12,13 @@ export function webKapagi(kapakNo: number, boy: 'M' | 'L') {
 
 export class ApiHatasi extends Error {
   readonly status: number;
+  /** 429 cevabında beklenecek saniye. */
+  readonly bekle: number;
 
-  constructor(status: number, mesaj: string) {
+  constructor(status: number, mesaj: string, bekle = 0) {
     super(mesaj);
     this.status = status;
+    this.bekle = bekle;
   }
 }
 
@@ -66,7 +69,8 @@ export async function istekGonder<T>(
 
   if (!cevap.ok) {
     const hataGovdesi: unknown = await cevap.json().catch(() => null);
-    throw new ApiHatasi(cevap.status, hataMetni(hataGovdesi, cevap.status));
+    const bekle = Number(cevap.headers.get('Retry-After')) || 0;
+    throw new ApiHatasi(cevap.status, hataMetni(hataGovdesi, cevap.status), bekle);
   }
   if (cevap.status === 204) return undefined as T;
   return (await cevap.json()) as T;

@@ -23,6 +23,7 @@ app.add_middleware(
     allow_origins=[ayarlar.cors_kaynagi],
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Retry-After"],  # tarayıcı bunu ancak izinle okuyabilir
 )
 app.middleware("http")(guvenlik_basliklari)
 app.include_router(auth.router)

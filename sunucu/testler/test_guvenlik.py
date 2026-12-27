@@ -34,3 +34,9 @@ def test_guvenlik_basliklari(istemci):
     assert "default-src 'none'" in basliklar["Content-Security-Policy"]
     # /docs dışarıdan betik yükler, CSP onu bozmamalı
     assert "Content-Security-Policy" not in istemci.get("/docs").headers
+
+
+def test_bekleme_suresi_tarayiciya_acik(istemci):
+    """Geri sayım bu başlığı okur; başka kökene ayrıca açılmazsa görünmez."""
+    cevap = istemci.get("/saglik", headers={"Origin": "http://localhost:5173"})
+    assert cevap.headers["access-control-expose-headers"] == "Retry-After"
