@@ -50,7 +50,7 @@ export function HesabimSayfasi() {
       <div className="sayfa-basi yanli">
         <div>
           <h1>Ödünçlerim</h1>
-          <p>Kitapları son iade tarihine kadar kütüphaneye getirin. Bekleyeni olmayan kitabın süresi bir kez 7 gün uzar.</p>
+          <p>Kitapları son iade tarihine kadar kütüphaneye getirin; iadeyi kütüphaneci alır. Bekleyeni olmayan kitabın süresi bir kez 7 gün uzar.</p>
         </div>
         {kullanici && (
           <UyeKarti kullanici={kullanici} elinde={aktifler.length} geciken={aktifler.filter(gecikmisMi).length} />

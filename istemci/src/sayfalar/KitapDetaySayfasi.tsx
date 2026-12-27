@@ -6,6 +6,7 @@ import { NushaTablosu } from '../bilesenler/NushaTablosu';
 import { OduncKutusu } from '../bilesenler/OduncKutusu';
 import { YuklemeDurumu } from '../bilesenler/YuklemeDurumu';
 import { useOturum } from '../context/oturum';
+import { useSizdekiler } from '../hooks/useSizdekiler';
 import { useYukle } from '../hooks/useYukle';
 import { kapakSec } from '../kapaklar/kapakSec';
 import type { Kitap, KitapDetay } from '../tipler';
@@ -84,6 +85,7 @@ export function KitapDetaySayfasi() {
 }
 
 function BenzerKitaplar({ kitap, sorgu }: { kitap: Kitap; sorgu: string }) {
+  const sizdekiler = useSizdekiler();
   const { veri } = useYukle<Kitap[]>(`/kitaplar?${sorgu}&boyut=7`);
   const digerleri = veri?.filter((k) => k.id !== kitap.id).slice(0, 6);
   if (!digerleri?.length) return null;
@@ -92,7 +94,7 @@ function BenzerKitaplar({ kitap, sorgu }: { kitap: Kitap; sorgu: string }) {
       <h2>Aynı kategoriden</h2>
       <div className="kitaplar">
         {digerleri.map((k) => (
-          <KitapKarti key={k.id} kitap={k} />
+          <KitapKarti key={k.id} kitap={k} sizde={sizdekiler.has(k.id)} />
         ))}
       </div>
     </section>

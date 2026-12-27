@@ -4,8 +4,8 @@ import { KitapKapagi } from './KitapKapagi';
 import { useKitapEylemi } from './kitapEylemi';
 
 /** Liste görünümü: künye solda, durum ve düğme hep sağda aynı yerde. */
-export function KitapSatiri({ kitap }: { kitap: Kitap }) {
-  const { eylem, rafta } = useKitapEylemi(kitap);
+export function KitapSatiri({ kitap, sizde }: { kitap: Kitap; sizde: boolean }) {
+  const { eylem, rafta, musait } = useKitapEylemi(kitap, sizde);
   const adres = `/kitaplar/${kitap.id}`;
   return (
     <article className="kitap-satiri">
@@ -25,7 +25,7 @@ export function KitapSatiri({ kitap }: { kitap: Kitap }) {
         <span className={`rozet ${rafta ? 'iyi' : 'notr'}`}>
           {rafta ? `Rafta ${kitap.raftakiSayisi} nüsha` : 'Rafta yok'}
         </span>
-        <Link className={rafta ? 'dugme' : 'dugme ikincil'} to={adres} aria-label={`${eylem}: ${kitap.baslik}`}>
+        <Link className={musait ? 'dugme' : 'dugme ikincil'} to={adres} aria-label={`${eylem}: ${kitap.baslik}`}>
           {eylem}
         </Link>
       </div>

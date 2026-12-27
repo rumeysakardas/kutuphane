@@ -24,6 +24,14 @@ def test_rezervasyon_ve_ikinci_deneme_409(istemci, uye, oduncteki):
     assert (cevap.status_code, cevap.json()["detail"]) == (409, "Zaten sıradasınız")
 
 
+def test_elindeki_kitabi_rezerve_edemez_409(istemci, uye, kitap_ekle, odunc_ver):
+    kitap = kitap_ekle("B1")
+    assert odunc_ver(kitap["nushalar"][0]["id"], uye).status_code == 201
+    cevap = rezerve_et(istemci, kitap["id"], uye)
+    assert (cevap.status_code, cevap.json()["detail"]) == (409, "Bu kitap zaten sizde")
+    assert durumlar(istemci, uye) == []
+
+
 def test_rafta_nusha_varken_rezervasyon_409(istemci, uye, kitap_ekle):
     assert rezerve_et(istemci, kitap_ekle("B1")["id"], uye).status_code == 409
 

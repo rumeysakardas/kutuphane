@@ -7,13 +7,14 @@ interface Sonuc<T> {
   hata: string | null;
 }
 
-/** Verilen yoldan veri çeker; yol değişince yeniden çeker, eski isteği iptal eder. */
-export function useYukle<T>(yol: string) {
+/** Verilen yoldan veri çeker; yol değişince yeniden çeker, eski isteği iptal eder. null ise istek atmaz. */
+export function useYukle<T>(yol: string | null) {
   const api = useApi();
   const [sonuc, setSonuc] = useState<Sonuc<T> | null>(null);
   const [sayac, setSayac] = useState(0);
 
   useEffect(() => {
+    if (yol === null) return;
     const denetleyici = new AbortController();
     api<T>(yol, { signal: denetleyici.signal })
       .then((veri) => {

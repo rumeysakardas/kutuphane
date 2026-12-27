@@ -5,6 +5,7 @@ import { KitapKapagi } from '../bilesenler/KitapKapagi';
 import { KitapKarti } from '../bilesenler/KitapKarti';
 import { KitapSatiri } from '../bilesenler/KitapSatiri';
 import { YuklemeDurumu } from '../bilesenler/YuklemeDurumu';
+import { useSizdekiler } from '../hooks/useSizdekiler';
 import { useYukle } from '../hooks/useYukle';
 import type { Kitap } from '../tipler';
 
@@ -38,6 +39,7 @@ export function KatalogSayfasi() {
   sorgu.set('boyut', String(BOYUT));
 
   const kitaplar = useYukle<Kitap[]>(`/kitaplar?${sorgu}`);
+  const sizdekiler = useSizdekiler();
   const sayi = useYukle<{ toplam: number }>(`/kitaplar/sayi?${suzgec}`);
   const sonSayfa = Math.max(1, Math.ceil((sayi.veri?.toplam ?? 0) / BOYUT));
   const kategoriler = useYukle<string[]>('/kitaplar/kategoriler');
@@ -117,7 +119,11 @@ export function KatalogSayfasi() {
           ) : (
             <div className={liste ? 'kitap-listesi' : 'kitaplar'}>
               {kitaplar.veri.map((k) =>
-                liste ? <KitapSatiri key={k.id} kitap={k} /> : <KitapKarti key={k.id} kitap={k} />,
+                liste ? (
+                  <KitapSatiri key={k.id} kitap={k} sizde={sizdekiler.has(k.id)} />
+                ) : (
+                  <KitapKarti key={k.id} kitap={k} sizde={sizdekiler.has(k.id)} />
+                ),
               )}
             </div>
           )}

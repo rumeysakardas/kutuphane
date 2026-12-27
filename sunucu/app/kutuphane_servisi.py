@@ -122,12 +122,7 @@ class KutuphaneServisi:
         kitap = self.db.get(Kitap, kitap_id)
         if kitap is None:
             raise HTTPException(status_code=404, detail="Kitap bulunamadı")
-        if any(
-            o.durum == "aktif" and o.kullanici_id == uye.id
-            for nusha in kitap.nushalar
-            for o in nusha.oduncler
-        ):
-            raise HTTPException(status_code=409, detail="Bu kitap zaten sizde")
+        self._elinde_olmamali(kitap, uye.id)
         raftakiler = [n for n in kitap.nushalar if n.durum == "rafta"]
         if not raftakiler:
             raise HTTPException(
@@ -144,6 +139,15 @@ class KutuphaneServisi:
                 status_code=409, detail="Raftaki nüsha sırası gelen üyeye ayrıldı"
             )
         return self._odunc_kaydet(raftakiler[0], uye)
+
+    def _elinde_olmamali(self, kitap: Kitap, uye_id: int) -> None:
+        """Üye elindeki kitabı yeniden alamaz, onun için sıraya da giremez."""
+        if any(
+            o.durum == "aktif" and o.kullanici_id == uye_id
+            for nusha in kitap.nushalar
+            for o in nusha.oduncler
+        ):
+            raise HTTPException(status_code=409, detail="Bu kitap zaten sizde")
 
     def _odunc_kaydet(self, nusha: Nusha, uye: Kullanici) -> Odunc:
         """Yazma kilidi alınmış olmalı: denetler, kaydeder, commit eder."""
@@ -212,6 +216,7 @@ class KutuphaneServisi:
         kitap = self.db.get(Kitap, kitap_id)
         if kitap is None:
             raise HTTPException(status_code=404, detail="Kitap bulunamadı")
+        self._elinde_olmamali(kitap, uye_id)
         # Önce bu denetlenir: sırası gelen üye "rafta var" değil doğru mesajı görür
         if self._aktif_rezervasyon(kitap_id, uye_id) is not None:
             raise HTTPException(status_code=409, detail="Zaten sıradasınız")
