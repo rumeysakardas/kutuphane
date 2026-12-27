@@ -92,10 +92,17 @@ npm run build
 - **E5, süre uzatma:** `ayse` ile girip Hesabım sayfasında "7 gün uzat" düğmesine basın. İkinci
   uzatma, gecikmiş ödünç ve bekleyeni olan kitap 409 döner.
 
+## Kitap kapakları
+
+Kapaklar telifli görseller değil, `istemci/src/kapaklar/cizimler.tsx` içindeki SVG çizimlerdir.
+`kapakSec` başlığa uyan çizimi seçer; uyan yoksa başlıktan hesaplanan renk ve genel desen kullanılır.
+Böylece yeni eklenen kitap da kapaksız kalmaz. Yazı tipleri (Literata, Figtree) projeyle birlikte gelir.
+
 ## Bilinen eksikler
 
 - "Hazır" rezervasyon nüshayı kilitlemez; kütüphanecinin sıradaki üyeyi gözetmesi gerekir.
 - Kitap ya da nüsha silinince geçmiş ödünç kayıtları da silinir.
 - Token 60 dakika geçerlidir, yenileme yoktur; süre dolunca yeniden giriş yapılır.
 - Hatalı giriş sayacı bellektedir; sunucu yeniden başlayınca sıfırlanır.
+- Kitaba fotoğraf kapak yüklenemez.
 - Canlı bildirim (WebSocket) yoktur; sayfa yenilenince güncel durum görünür.

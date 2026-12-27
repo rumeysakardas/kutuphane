@@ -34,8 +34,10 @@ tr{break-inside:avoid} figure img,img{max-height:88mm;width:auto!important;heigh
               kutuphane_servisi.py (ödünç ve rezervasyon kuralları)
               rotalar/ (auth, kitaplar, oduncler, rezervasyonlar)   tohum.py
 sunucu/testler/   pytest testleri
-istemci/src/  api/  context/  hooks/  bilesenler/  sayfalar/</pre>
+istemci/src/  api/  context/  hooks/  bilesenler/  kapaklar/  sayfalar/</pre>
 <p>Rotalar yalnız HTTP ile ilgilenir. Birden çok tabloyu değiştiren kurallar <code>KutuphaneServisi</code> sınıfındadır. ORM modelleri ile API modelleri ayrıdır; bu sayede örneğin şifre özeti hiçbir cevapta yer almaz.</p>
+
+<p>Kitap kapakları telifli görseller yerine SVG çizimlerdir. <code>kapakSec</code> başlığa uyan çizimi seçer; uyan yoksa başlıktan hesaplanan renk ve genel bir desen kullanır. Bu yüzden veritabanında kapak alanı yoktur ve yeni eklenen kitap da kapaksız kalmaz.</p>
 
 <h2>3. Varlık-ilişki şeması</h2>
 <figure><svg viewBox="0 0 640 262" width="100%" role="img" aria-label="Beş tablo ve aralarındaki 1-N ilişkiler">
