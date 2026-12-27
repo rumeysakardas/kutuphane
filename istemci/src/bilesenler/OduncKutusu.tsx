@@ -3,32 +3,25 @@ import { useApi } from '../hooks/useApi';
 import { useIslem } from '../hooks/useIslem';
 import { useYukle } from '../hooks/useYukle';
 import { tarihBicimle } from '../tarih';
-import type { KitapDetay, Odunc, Talep } from '../tipler';
+import type { KitapDetay, Odunc } from '../tipler';
 import { BildirimKutusu } from './BildirimKutusu';
 
-/** Kitap sayfasında üyenin yapabileceği işlem: ödünç iste, geri çek ya da rezerve et. */
-export function OduncKutusu({ kitap }: { kitap: KitapDetay }) {
+/** Kitap sayfasında üyenin yapabileceği işlem: ödünç al ya da rezerve et. */
+export function OduncKutusu({ kitap, yenile }: { kitap: KitapDetay; yenile: () => void }) {
   const api = useApi();
   const { bildirim, mesgul, calistir } = useIslem();
-  const talepler = useYukle<Talep[]>('/talepler/benim');
   const oduncler = useYukle<Odunc[]>('/oduncler/benim');
-  const talep = talepler.veri?.find((t) => t.kitapId === kitap.id && t.durum === 'bekliyor');
   const odunc = oduncler.veri?.find((o) => o.kitapId === kitap.id && o.durum === 'aktif');
 
-  async function talepEt() {
+  async function oduncAl() {
     const tamam = await calistir(async () => {
-      await api('/talepler', { metot: 'POST', govde: { kitapId: kitap.id } });
-      return 'Talebiniz alındı. Kütüphaneci onaylayınca kitap 14 günlüğüne sizin.';
+      const yeni = await api<Odunc>('/oduncler/benim', { metot: 'POST', govde: { kitapId: kitap.id } });
+      return `Kitap sizin, iyi okumalar. Raftan ${yeni.barkod} barkodlu nüshayı alın.`;
     });
-    if (tamam) talepler.yenile();
-  }
-
-  async function geriCek(id: number) {
-    const tamam = await calistir(async () => {
-      await api(`/talepler/${id}`, { metot: 'DELETE' });
-      return 'Talebiniz geri çekildi.';
-    });
-    if (tamam) talepler.yenile();
+    if (tamam) {
+      oduncler.yenile();
+      yenile(); // raftaki nüsha sayısı değişti
+    }
   }
 
   const rezerveEt = () =>
@@ -37,7 +30,7 @@ export function OduncKutusu({ kitap }: { kitap: KitapDetay }) {
       return 'Rezervasyonunuz alındı. Sıranızı Ödünçlerim sayfasından izleyebilirsiniz.';
     });
 
-  if (talepler.yukleniyor || oduncler.yukleniyor) return <p role="status">Yükleniyor…</p>;
+  if (oduncler.yukleniyor) return <p role="status">Yükleniyor…</p>;
   return (
     <>
       {odunc ? (
@@ -45,17 +38,8 @@ export function OduncKutusu({ kitap }: { kitap: KitapDetay }) {
           <strong>Bu kitap sizde.</strong> Son iade {tarihBicimle(odunc.sonIadeTarihi)}.{' '}
           <Link to="/hesabim">Ödünçlerime git</Link>
         </p>
-      ) : talep ? (
-        <>
-          <p>
-            <strong>Talebiniz kütüphanecinin onayını bekliyor.</strong>
-          </p>
-          <button type="button" disabled={mesgul} onClick={() => geriCek(talep.id)}>
-            Talebi geri çek
-          </button>
-        </>
       ) : kitap.raftakiSayisi > 0 ? (
-        <button type="button" className="buyuk" disabled={mesgul} onClick={talepEt}>
+        <button type="button" className="buyuk" disabled={mesgul} onClick={oduncAl}>
           Ödünç al
         </button>
       ) : (

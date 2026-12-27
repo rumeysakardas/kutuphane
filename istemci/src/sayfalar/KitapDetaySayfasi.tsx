@@ -55,7 +55,7 @@ export function KitapDetaySayfasi() {
               </dd>
             </div>
           </dl>
-          {kullanici?.rol === 'uye' && <OduncKutusu kitap={kitap} />}
+          {kullanici?.rol === 'uye' && <OduncKutusu kitap={kitap} yenile={yenile} />}
           {!kullanici && (
             <Link className="dugme buyuk" to="/giris" state={{ nereden: `/kitaplar/${kitap.id}` }}>
               {kitap.raftakiSayisi > 0 ? 'Ödünç almak için giriş yapın' : 'Sıraya girmek için giriş yapın'}

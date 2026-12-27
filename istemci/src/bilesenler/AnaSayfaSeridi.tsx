@@ -2,12 +2,12 @@ import { Link } from 'react-router';
 import { useOturum } from '../context/oturum';
 import { useYukle } from '../hooks/useYukle';
 import { gecikmisMi, kalanGun } from '../tarih';
-import type { Odunc, Talep } from '../tipler';
+import type { Odunc } from '../tipler';
 import { KitapKapagi } from './KitapKapagi';
 
 const ADIMLAR = [
-  ['Ödünç al', 'Rafta olan bir kitabı seçip “Ödünç al” düğmesine basın.'],
-  ['Teslim al', 'Kütüphaneci onaylayınca kitap 14 günlüğüne sizindir.'],
+  ['Kitabı seç', 'Katalogda arayın, rafta olup olmadığını hemen görün.'],
+  ['Ödünç al', 'Tek düğmeyle alın, kitap 14 günlüğüne sizindir.'],
   ['İade et', 'Kitabı süresi dolmadan getirin ya da 7 gün uzatın.'],
 ];
 
@@ -62,10 +62,10 @@ function UyeSeridi() {
 }
 
 function KutuphaneciSeridi() {
-  const { veri } = useYukle<Talep[]>('/talepler');
+  const { veri } = useYukle<Odunc[]>('/oduncler?gecikmis=true&boyut=100');
   return (
     <div className="bant serit">
-      <p>{veri?.length ? `${veri.length} ödünç talebi onayınızı bekliyor.` : 'Bekleyen ödünç talebi yok.'}</p>
+      <p>{veri?.length ? `${veri.length} kitabın iadesi gecikti.` : 'Geciken kitap yok.'}</p>
       <Link className="dugme" to="/kutuphaneci">
         Ödünç ve iade işlemleri
       </Link>

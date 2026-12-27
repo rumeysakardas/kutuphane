@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { Alan } from '../bilesenler/Alan';
-import { BekleyenTalepler } from '../bilesenler/BekleyenTalepler';
 import { BildirimKutusu } from '../bilesenler/BildirimKutusu';
 import { KitapFormu } from '../bilesenler/KitapFormu';
 import { OduncTablosu } from '../bilesenler/OduncTablosu';
@@ -11,7 +10,7 @@ import { useApi } from '../hooks/useApi';
 import { useIslem } from '../hooks/useIslem';
 import { useYukle } from '../hooks/useYukle';
 import { tarihBicimle } from '../tarih';
-import type { Kitap, Nusha, Odunc, Talep } from '../tipler';
+import type { Kitap, Nusha, Odunc } from '../tipler';
 
 export function KutuphaneciPaneli() {
   const api = useApi();
@@ -21,13 +20,11 @@ export function KutuphaneciPaneli() {
   const [parametreler] = useSearchParams();
   const [odunc, setOdunc] = useState({ barkod: parametreler.get('barkod') ?? '', uyeNo: '' });
   const [iadeBarkodu, setIadeBarkodu] = useState('');
-  const talepler = useYukle<Talep[]>('/talepler');
   const gecikenler = useYukle<Odunc[]>('/oduncler?gecikmis=true&boyut=100');
   const aktifler = useYukle<Odunc[]>('/oduncler?aktif=true&boyut=100');
   const liste = yalnizGecikmis ? gecikenler : aktifler;
 
   function hepsiniYenile() {
-    talepler.yenile();
     gecikenler.yenile();
     aktifler.yenile();
   }
@@ -77,27 +74,17 @@ export function KutuphaneciPaneli() {
     <>
       <div className="bant sade">
         <h1>Ödünç ve iade</h1>
-        <p>Talepleri onaylayın, barkodla ödünç verin, iade alın</p>
+        <p>Barkodla ödünç verin, iade alın, gecikenleri izleyin</p>
       </div>
-      {talepler.veri && gecikenler.veri && aktifler.veri && (
+      {gecikenler.veri && aktifler.veri && (
         <Sayilar
           kalemler={[
-            { ad: 'Bekleyen talep', sayi: talepler.veri.length },
             { ad: 'Ödünçteki kitap', sayi: aktifler.veri.length },
             { ad: 'Geciken', sayi: gecikenler.veri.length, uyari: true },
           ]}
         />
       )}
       <BildirimKutusu bildirim={bildirim} />
-
-      <section>
-        <h2>Ödünç talepleri</h2>
-        {talepler.veri === null ? (
-          <YuklemeDurumu {...talepler} />
-        ) : (
-          <BekleyenTalepler talepler={talepler.veri} mesgul={mesgul} calistir={calistir} yenile={hepsiniYenile} />
-        )}
-      </section>
 
       <div className="izgara">
         <section className="kart">

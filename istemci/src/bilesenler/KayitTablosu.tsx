@@ -19,7 +19,7 @@ interface KayitTablosuProps {
   satirlar: Satir[];
 }
 
-/** Üyenin talep ve rezervasyonlarının ortak tablosu. */
+/** Üyenin rezervasyonları gibi kitaba bağlı kayıtların tablosu. */
 export function KayitTablosu({ baslik, bosMetin, satirlar }: KayitTablosuProps) {
   if (satirlar.length === 0) {
     return (

@@ -10,14 +10,7 @@ import { useApi } from '../hooks/useApi';
 import { useIslem } from '../hooks/useIslem';
 import { useYukle } from '../hooks/useYukle';
 import { gecikmisMi, tarihBicimle } from '../tarih';
-import type { Odunc, Rezervasyon, Talep } from '../tipler';
-
-const TALEP_METNI: Record<Talep['durum'], string> = {
-  bekliyor: 'Onay bekliyor',
-  onaylandi: 'Onaylandı',
-  reddedildi: 'Reddedildi',
-  iptal: 'Geri çekildi',
-};
+import type { Odunc, Rezervasyon } from '../tipler';
 
 const REZERVASYON_METNI: Record<Rezervasyon['durum'], string> = {
   bekliyor: 'Sırada',
@@ -31,7 +24,6 @@ export function HesabimSayfasi() {
   const api = useApi();
   const { bildirim, mesgul, calistir } = useIslem();
   const oduncler = useYukle<Odunc[]>('/oduncler/benim');
-  const talepler = useYukle<Talep[]>('/talepler/benim');
   const rezervasyonlar = useYukle<Rezervasyon[]>('/rezervasyonlar/benim');
 
   async function uzat(odunc: Odunc) {
@@ -40,14 +32,6 @@ export function HesabimSayfasi() {
       return `Yeni son iade tarihi: ${tarihBicimle(yeni.sonIadeTarihi)}`;
     });
     if (tamam) oduncler.yenile();
-  }
-
-  async function geriCek(talep: Talep) {
-    await calistir(async () => {
-      await api(`/talepler/${talep.id}`, { metot: 'DELETE' });
-      return 'Talebiniz geri çekildi.';
-    });
-    talepler.yenile();
   }
 
   async function iptalEt(rezervasyon: Rezervasyon) {
@@ -69,12 +53,12 @@ export function HesabimSayfasi() {
           {kullanici?.kullaniciAdi}, üye numaranız <strong>{kullanici?.id}</strong>
         </p>
       </div>
-      {oduncler.veri && talepler.veri && (
+      {oduncler.veri && rezervasyonlar.veri && (
         <Sayilar
           kalemler={[
             { ad: 'Elimdeki kitap', sayi: aktifler.length },
             { ad: 'Geciken', sayi: aktifler.filter(gecikmisMi).length, uyari: true },
-            { ad: 'Onay bekleyen', sayi: talepler.veri.filter((t) => t.durum === 'bekliyor').length },
+            { ad: 'Sıradaki rezervasyon', sayi: rezervasyonlar.veri.filter((r) => r.durum === 'bekliyor' || r.durum === 'hazir').length },
           ]}
         />
       )}
@@ -102,27 +86,6 @@ export function HesabimSayfasi() {
               </OduncKarti>
             ))}
           </div>
-        )}
-      </section>
-
-      <section>
-        {talepler.veri === null ? (
-          <YuklemeDurumu {...talepler} />
-        ) : (
-          <KayitTablosu
-            baslik="Ödünç taleplerim"
-            bosMetin="Ödünç talebiniz yok."
-            satirlar={talepler.veri.map((t) => ({
-              ...t,
-              metin: TALEP_METNI[t.durum],
-              iyi: t.durum === 'onaylandi',
-              islem: t.durum === 'bekliyor' && (
-                <button type="button" className="tehlike" disabled={mesgul} onClick={() => geriCek(t)}>
-                  Geri çek
-                </button>
-              ),
-            }))}
-          />
         )}
       </section>
 
