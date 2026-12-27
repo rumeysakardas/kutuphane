@@ -131,15 +131,40 @@ Kütüphaneci de bankoda barkod ve üye numarasıyla ödünç verebilir.
 - **E5, süre uzatma:** `ayse` ile girip Ödünçlerim sayfasında "7 gün uzat" düğmesine basın. İkinci
   uzatma, gecikmiş ödünç ve bekleyeni olan kitap 409 döner.
 
-## Kitap kapakları
+## Web'de kitap arama nasıl çalışır
 
-Kütüphaneci kitabı web'de bulursa kapak Open Library'den bir kez indirilir ve veritabanında saklanır;
-ziyaretçinin tarayıcısı dış siteye bağlanmaz. Kapağı olmayan kitap `istemci/src/kapaklar/` içindeki
-SVG çizimlerden birini, uyan yoksa başlıktan hesaplanan genel deseni kullanır.
+Kütüphaneci kitabın bilgilerini elle yazmak yerine web'den getirebilir. Bilgiler,
+[Open Library](https://openlibrary.org)'den gelir: Internet Archive'ın yürüttüğü, herkese açık bir kitap
+kataloğudur; üyelik ya da API anahtarı istemez.
+
+1. Kütüphaneci ISBN, kitap adı ya da yazar yazar. İstemci bunu `GET /web-katalog?q=` ile sunucuya gönderir.
+2. Sunucu (`sunucu/app/web_katalog.py`) Open Library'ye sorar:
+
+   | Ne için | Adres |
+   |---|---|
+   | ISBN ile tek bir baskı | `https://openlibrary.org/api/books` |
+   | Kitap adı ya da yazar; ISBN'le baskı bulunamazsa da | `https://openlibrary.org/search.json` |
+   | Kapak görseli | `https://covers.openlibrary.org` |
+
+3. Yazarı olmayan kayıtlar elenir, varsa Türkiye baskısının ISBN'i (978-975, 978-605) seçilir ve en çok
+   8 sonuç kapaklarıyla listelenir.
+4. Seçilen sonuç yalnız formu doldurur. Web'deki bilgi hatalı olabileceği için kütüphaneci denetler, konuyu
+   ve nüsha sayısını kendisi girer.
+5. Kaydedince kapak bir kez indirilir ve `kitap_kapaklari` tablosunda saklanır. Kataloğu gezenler kapağı
+   Open Library'den değil bu sunucudan alır.
+
+**Neden tarayıcı değil sunucu arıyor?** Yetki sunucuda denetlenir (üye 403 alır) ve kapak veritabanına
+yazılır. Dış adresler kodda sabittir; istemci adres gönderemez.
+
+**Open Library'ye ulaşılamazsa** arama 502 döner ve bilgiler elle girilebilir. Yalnız kapak indirilemezse kitap
+yine kaydedilir. Kapağı olmayan kitap `istemci/src/kapaklar/` içindeki SVG çizimlerden birini kullanır.
 
 ## Bilinen eksikler
 
 - "Hazır" rezervasyonda başka üye kitabı kendisi alamaz, ancak kütüphaneci bankodan verebilir.
+- Tek nüshası sırası gelen üyeye ayrılmış kitap için başka üye rezervasyon da yapamaz.
+- Gecikmiş kitabı olan üyenin yeni ödünç alması engellenmez.
+- ISBN'in yalnız 13 rakam olduğu denetlenir, denetim rakamı doğrulanmaz.
 - Kitap ya da nüsha silinince geçmiş ödünç kayıtları da silinir.
 - Token 60 dakika geçerlidir, yenileme yoktur; süre dolunca yeniden giriş yapılır.
 - Hatalı giriş sayacı bellektedir; sunucu yeniden başlayınca sıfırlanır.
@@ -148,13 +173,35 @@ SVG çizimlerden birini, uyan yoksa başlıktan hesaplanan genel deseni kullanı
 
 ## Kaynaklar
 
-- IST4017 Web Programlama ders notları ve dönem projesi belgesi
-- Kitap bilgileri ve web kapakları: [Open Library](https://openlibrary.org/developers/api) arama, kitap ve kapak API'leri
-- Yazı tipleri: [Literata](https://fontsource.org/fonts/literata) ve [Figtree](https://fontsource.org/fonts/figtree) (Fontsource)
-- Sunucu kütüphaneleri: [FastAPI](https://fastapi.tiangolo.com), [Pydantic](https://docs.pydantic.dev),
-  [SQLAlchemy](https://docs.sqlalchemy.org), [PyJWT](https://pyjwt.readthedocs.io), [bcrypt](https://github.com/pyca/bcrypt),
-  [pytest](https://docs.pytest.org)
-- İstemci kütüphaneleri: [React](https://react.dev), [React Router](https://reactrouter.com), [Vite](https://vite.dev),
-  [TypeScript](https://www.typescriptlang.org)
-- Yer numarası için Dewey onlu sınıflama, barkodun denetim rakamı için Luhn (mod 10) yöntemi
-- Yapay zekâ kullanım beyanı: `rapor/rapor.pdf`, 9. bölüm
+**Ders kaynakları**
+
+- IST4017 Web Programlama ders notları ve dönem projesi belgesi: gereksinimler, teknoloji yığını, proje yapısı
+
+**Web'de arama ve kapaklar**
+
+- [Open Library Books API](https://openlibrary.org/dev/docs/api/books): ISBN'i verilen kitabın adı, yazarı, yılı, kapak numarası
+- [Open Library Search API](https://openlibrary.org/dev/docs/api/search): kitap adı ya da yazarla arama
+- [Open Library Covers API](https://openlibrary.org/dev/docs/api/covers): kapak görselleri. Kapakların hakları
+  yayınevlerine aittir; burada yalnız ders projesinde kitabı tanıtmak için kullanılır.
+- Örnek 24 kitabın kapakları web'den alınmamıştır, bu proje için hazırlanmış SVG çizimlerdir.
+
+**Yöntemler** (`sunucu/app/kunye.py`)
+
+- Dewey onlu sınıflama: yer numarasının konu bölümü (ör. 005 bilgisayar, 900 tarih)
+- Luhn (mod 10) yöntemi: barkodun son hanesi, yani denetim rakamı
+
+**Kütüphaneler**
+
+| Kütüphane | Projede ne için |
+|---|---|
+| [FastAPI](https://fastapi.tiangolo.com) | Sunucu uç noktaları ve API belgesi (`/docs`) |
+| [Pydantic](https://docs.pydantic.dev) | Girdi doğrulama, camelCase JSON, `.env` ayarları |
+| [SQLAlchemy](https://docs.sqlalchemy.org) | Tablolar, ilişkiler ve sorgular (SQLite) |
+| [PyJWT](https://pyjwt.readthedocs.io), [bcrypt](https://github.com/pyca/bcrypt) | Oturum token'ı, şifre özeti |
+| [pytest](https://docs.pytest.org) | Sunucu testleri |
+| [React](https://react.dev), [TypeScript](https://www.typescriptlang.org) | Arayüz |
+| [React Router](https://reactrouter.com) | Sayfalar, korumalı rotalar, adresteki süzgeçler |
+| [Vite](https://vite.dev) | Geliştirme sunucusu ve derleme |
+| [Literata](https://fontsource.org/fonts/literata), [Figtree](https://fontsource.org/fonts/figtree) | Yazı tipleri (Fontsource) |
+
+**Yapay zekâ kullanımı** `rapor/rapor.pdf` dosyasının 9. bölümünde beyan edilmiştir.

@@ -123,7 +123,15 @@ istemci/src/  api/  context/  hooks/  bilesenler/  kapaklar/  sayfalar/</pre>
 <tr><td>test_saglik.py<td>1<td>Sunucunun açılması</table>
 
 <h2>9. Kaynaklar ve YZ kullanımı</h2>
-<p>Kaynaklar: IST4017 ders notları ve dönem projesi belgesi; kitap verisi ve kapaklar için Open Library.</p>
+<table><tr><th>Kaynak<th>Projede ne için kullanıldı?
+<tr><td>IST4017 ders notları ve dönem projesi belgesi<td>Gereksinimler, teknoloji yığını ve proje yapısı
+<tr><td>Open Library Books API<br>openlibrary.org/dev/docs/api/books<td>ISBN’i verilen kitabın adı, yazarı, yılı ve kapak numarası
+<tr><td>Open Library Search API<br>openlibrary.org/dev/docs/api/search<td>Kitap adı ya da yazarla arama
+<tr><td>Open Library Covers API<br>openlibrary.org/dev/docs/api/covers<td>Kapak görselleri; hakları yayınevlerine aittir, yalnız ders projesinde kullanılır
+<tr><td>Dewey onlu sınıflama, Luhn (mod 10) yöntemi<td>Yer numarasının konu bölümü, barkodun denetim rakamı
+<tr><td>Fontsource (Literata, Figtree)<td>Yazı tipleri</table>
+<p>Open Library, Internet Archive’ın yürüttüğü herkese açık bir kitap kataloğudur ve API anahtarı istemez. Arama isteğini sunucu gönderir (<code>web_katalog.py</code>). Seçilen sonuç yalnız formu doldurur, kütüphaneci denetleyip kaydeder. Kapak bir kez indirilip veritabanında saklanır. Servise ulaşılamazsa 502 döner ve bilgiler elle girilebilir.</p>
+<h3 style="break-before:page">Yapay zekâ kullanımı</h3>
 <table><tr><th>Araç<th>Ne için?<th>Etkilenen dosyalar<th>Nasıl doğrulandı?
 <tr><td>Claude (Claude Code)<td>Proje iskeleti, sunucu ve istemci kodunun yazımı<td>sunucu/app, istemci/src<td>64 pytest testi, tip denetimi, tarayıcıda uçtan uca deneme
 <tr><td>Claude (Claude Code)<td>Testlerin, README’nin ve bu raporun taslağı<td>sunucu/testler, README.md, rapor<td>Testler çalıştırıldı</table>
