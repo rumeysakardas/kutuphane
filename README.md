@@ -54,17 +54,6 @@ Uygulama: http://localhost:5173, API belgesi: http://localhost:8000/docs
 
 Giriş sayfasında önce "Üye" ya da "Kütüphaneci" seçilir.
 
-### Docker ile çalıştırma
-
-Docker Desktop ya da Docker Engine yeterlidir; Python ve Node gerekmez. `sunucu/.env` hazır olmalıdır.
-
-```
-docker compose up --build
-```
-
-Uygulama: http://localhost:8090. Örnek veri ilk açılışta yüklenir. `docker compose down` veriyi
-korur, `docker compose down -v` siler.
-
 ### Testler
 
 ```powershell
@@ -85,7 +74,6 @@ npm run build
 | GET | `/kitaplar/sayi`, `/kitaplar/kategoriler`, `/kitaplar/{id}`, `/kitaplar/{id}/kapak`, `/siniflar` | Herkes |
 | GET | `/web-katalog?q=` | Kütüphaneci |
 | PUT, DELETE | `/kitaplar/{id}/kapak` | Kütüphaneci |
-| WebSocket | `/ws` (ilk mesaj token) | Üye |
 | POST, PUT, DELETE | `/kitaplar`, `/kitaplar/{id}` | Kütüphaneci |
 | POST | `/kitaplar/{id}/nushalar` | Kütüphaneci |
 | GET | `/nushalar?barkod=` | Kütüphaneci |
@@ -118,12 +106,6 @@ Kütüphaneci de bankoda barkod ve üye numarasıyla ödünç verebilir.
 
 ## Ek puan maddeleri ve nasıl denenir
 
-- **E1, canlı bildirim (WebSocket):** `ayse` ile bir tarayıcıda, `kutuphaneci` ile gizli pencerede
-  girin. `ayse`, "Tutunamayanlar" kitabını rezerve etsin; kütüphaneci "Ödünç ve iade" sayfasından bu
-  kitabı iade alsın. `ayse`'nin açık sekmesine yenilemeden "Sıranız geldi" bildirimi düşer.
-- **E2, docker compose:** Yukarıdaki "Docker ile çalıştırma" bölümü. nginx istemciyi sunar ve `/api`
-  isteklerini sunucuya iletir; SQLite dosyası `veri` hacminde kalır.
-
 - **E3, güvenlik sertleştirme:** Yanlış şifreyle 5 kez giriş yapın; altıncı deneme 429 döner ve
   kaç saniye bekleneceğini yazar. Sınır `.env` içindeki `GIRIS_SINIRI` ile değişir. Güvenlik
   başlıkları için: `curl -i http://localhost:8000/kitaplar`. Tehdit modeli rapordadır.
@@ -145,4 +127,17 @@ SVG çizimlerden birini, uyan yoksa başlıktan hesaplanan genel deseni kullanı
 - Token 60 dakika geçerlidir, yenileme yoktur; süre dolunca yeniden giriş yapılır.
 - Hatalı giriş sayacı bellektedir; sunucu yeniden başlayınca sıfırlanır.
 - Web araması Open Library'ye bağlıdır; Türkçe kitapların bir bölümü ya da kapağı orada yoktur.
-- Canlı bildirim yalnız o anda açık sekmeye gider; tek sunucu süreci varsayılır.
+- Rezervasyon sırası gelince ayrıca bildirim gönderilmez; durum Ödünçlerim sayfasında görünür.
+
+## Kaynaklar
+
+- IST4017 Web Programlama ders notları ve dönem projesi belgesi
+- Kitap bilgileri ve web kapakları: [Open Library](https://openlibrary.org/developers/api) arama, kitap ve kapak API'leri
+- Yazı tipleri: [Literata](https://fontsource.org/fonts/literata) ve [Figtree](https://fontsource.org/fonts/figtree) (Fontsource)
+- Sunucu kütüphaneleri: [FastAPI](https://fastapi.tiangolo.com), [Pydantic](https://docs.pydantic.dev),
+  [SQLAlchemy](https://docs.sqlalchemy.org), [PyJWT](https://pyjwt.readthedocs.io), [bcrypt](https://github.com/pyca/bcrypt),
+  [pytest](https://docs.pytest.org)
+- İstemci kütüphaneleri: [React](https://react.dev), [React Router](https://reactrouter.com), [Vite](https://vite.dev),
+  [TypeScript](https://www.typescriptlang.org)
+- Yer numarası için Dewey onlu sınıflama, barkodun denetim rakamı için Luhn (mod 10) yöntemi
+- Yapay zekâ kullanım beyanı: `rapor/rapor.pdf`, 9. bölüm
