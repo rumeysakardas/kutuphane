@@ -1,0 +1,27 @@
+# docker compose up --build  ->  http://localhost:8090
+services:
+  sunucu:
+    build: ./sunucu
+    env_file: ./sunucu/.env # SECRET_KEY buradan okunur, imaja kopyalanmaz
+    environment:
+      VERITABANI_URL: sqlite:////veri/kutuphane.db
+      CORS_KAYNAGI: http://localhost:8090
+    volumes:
+      - veri:/veri # kapsayıcı silinse de veritabanı kalır
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/saglik')"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  istemci:
+    build: ./istemci
+    ports:
+      - "8090:80" # dışarıya yalnız nginx açıktır
+    depends_on:
+      sunucu:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  veri:
