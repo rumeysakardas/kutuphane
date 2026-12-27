@@ -107,3 +107,16 @@ class RezervasyonCikti(RezervasyonGirdi):
     kitap_baslik: str
     olusturma_zamani: str
     durum: str
+
+
+class TalepGirdi(TabanModel):
+    kitap_id: int
+
+
+class TalepCikti(TalepGirdi):
+    id: int
+    kitap_baslik: str
+    kullanici_id: int
+    kullanici_adi: str
+    olusturma_zamani: str
+    durum: str

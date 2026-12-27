@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.ayarlar import ayarlar
 from app.guvenlik_katmani import guvenlik_basliklari
-from app.rotalar import auth, kitaplar, oduncler, rezervasyonlar
+from app.rotalar import auth, kitaplar, oduncler, rezervasyonlar, talepler
 from app.veritabani import Base, engine
 
 
@@ -29,6 +29,7 @@ app.include_router(auth.router)
 app.include_router(kitaplar.router)
 app.include_router(oduncler.router)
 app.include_router(rezervasyonlar.router)
+app.include_router(talepler.router)
 
 
 @app.get("/saglik")

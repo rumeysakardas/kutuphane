@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 
 from app.guvenlik import sifre_ozetle
-from app.orm_modeller import Kitap, Kullanici, Nusha, Odunc, Rezervasyon
+from app.orm_modeller import Kitap, Kullanici, Nusha, Odunc, Rezervasyon, Talep
 from app.veritabani import Base, SessionLocal, engine
 
 # kullanıcı adı, şifre, rol. Yalnız yerel deneme içindir.
@@ -87,6 +87,11 @@ def tohumla() -> None:
         db.add(
             Rezervasyon(
                 kitap=kitaplar[1], kullanici=mehmet, olusturma_zamani=simdi.isoformat()
+            )
+        )
+        db.add(
+            Talep(
+                kitap=kitaplar[8], kullanici=mehmet, olusturma_zamani=simdi.isoformat()
             )
         )
         db.commit()
