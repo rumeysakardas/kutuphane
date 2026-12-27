@@ -1,10 +1,10 @@
 import { createContext, useContext } from 'react';
-import type { Kullanici } from '../tipler';
+import type { Kullanici, Rol } from '../tipler';
 
 export interface OturumDegeri {
   kullanici: Kullanici | null;
   token: string | null;
-  girisYap: (kullaniciAdi: string, sifre: string) => Promise<void>;
+  girisYap: (kullaniciAdi: string, sifre: string, beklenenRol?: Rol) => Promise<void>;
   cikisYap: () => void;
 }
 

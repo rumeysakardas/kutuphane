@@ -49,6 +49,8 @@ Uygulama: http://localhost:5173, API belgesi: http://localhost:8000/docs
 | Rol | Kullanıcı adı | Şifre |
 |---|---|---|
 | Kütüphaneci | kutuphaneci | kutup12345 |
+
+Giriş sayfasında önce "Üye" ya da "Kütüphaneci" seçilir.
 | Üye (gecikmiş ödüncü var) | ayse | ayse12345 |
 | Üye (bekleyen rezervasyonu var) | mehmet | mehmet12345 |
 

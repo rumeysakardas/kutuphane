@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { istekGonder } from '../api/istemci';
-import type { Kullanici } from '../tipler';
+import type { Kullanici, Rol } from '../tipler';
 import { OturumContext } from './oturum';
 
 const ANAHTAR = 'kutuphane-oturum';
@@ -22,7 +22,7 @@ export function OturumProvider({ children }: { children: ReactNode }) {
   // Fonksiyon parantezsiz verilir: localStorage yalnız ilk render'da okunur
   const [oturum, setOturum] = useState<KayitliOturum | null>(kayitliOturumuOku);
 
-  const girisYap = useCallback(async (kullaniciAdi: string, sifre: string) => {
+  const girisYap = useCallback(async (kullaniciAdi: string, sifre: string, beklenenRol?: Rol) => {
     const { access_token: token } = await istekGonder<{ access_token: string }>(
       '/auth/token',
       {
@@ -31,6 +31,14 @@ export function OturumProvider({ children }: { children: ReactNode }) {
       },
     );
     const kullanici = await istekGonder<Kullanici>('/auth/ben', { token });
+    // Yalnız kullanıcıyı yönlendirmek içindir; asıl rol denetimi sunucudadır
+    if (beklenenRol && kullanici.rol !== beklenenRol) {
+      throw new Error(
+        kullanici.rol === 'uye'
+          ? 'Bu bir üye hesabı. Yukarıdan “Üye” seçip yeniden deneyin.'
+          : 'Bu bir kütüphaneci hesabı. Yukarıdan “Kütüphaneci” seçip yeniden deneyin.',
+      );
+    }
     localStorage.setItem(ANAHTAR, JSON.stringify({ token, kullanici }));
     setOturum({ token, kullanici });
   }, []);

@@ -8,23 +8,30 @@ import { useOturum } from '../context/oturum';
 import { useIslem } from '../hooks/useIslem';
 import type { Rol } from '../tipler';
 
+const ROLLER: [Rol, string][] = [
+  ['uye', 'Üye'],
+  ['kutuphaneci', 'Kütüphaneci'],
+];
+
 export function GirisSayfasi() {
   const { kullanici, girisYap } = useOturum();
   const { bildirim, mesgul, calistir } = useIslem();
   const konum = useLocation();
+  const durum = konum.state as { nereden?: string; rol?: Rol } | null;
+  const [rol, setRol] = useState<Rol>('uye');
   const [form, setForm] = useState({ kullaniciAdi: '', sifre: '' });
 
   if (kullanici) {
-    // Girişten sonra istenen sayfaya dönülür; sayfa başka role aitse ana sayfaya
-    const durum = konum.state as { nereden?: string; rol?: Rol } | null;
+    // Girişten sonra istenen sayfaya dönülür; yoksa rolün kendi başlangıç sayfasına
+    const baslangic = kullanici.rol === 'kutuphaneci' ? '/kutuphaneci' : '/';
     const uygun = !durum?.rol || durum.rol === kullanici.rol;
-    return <Navigate to={(uygun && durum?.nereden) || '/'} replace />;
+    return <Navigate to={(uygun && durum?.nereden) || baslangic} replace />;
   }
 
   function gonder(e: FormEvent) {
     e.preventDefault();
     void calistir(async () => {
-      await girisYap(form.kullaniciAdi, form.sifre);
+      await girisYap(form.kullaniciAdi, form.sifre, rol);
       return 'Giriş yapıldı.';
     });
   }
@@ -33,6 +40,13 @@ export function GirisSayfasi() {
     <KapiDuzeni>
       <h1>Giriş</h1>
       <form className="form" onSubmit={gonder}>
+        <div className="rol-secimi" role="group" aria-label="Giriş türü">
+          {ROLLER.map(([deger, ad]) => (
+            <button key={deger} type="button" aria-pressed={rol === deger} onClick={() => setRol(deger)}>
+              {ad}
+            </button>
+          ))}
+        </div>
         <Alan
           etiket="Kullanıcı adı"
           autoComplete="username"
@@ -50,9 +64,13 @@ export function GirisSayfasi() {
         <button disabled={mesgul}>Giriş yap</button>
       </form>
       <BildirimKutusu bildirim={bildirim} />
-      <p>
-        Hesabınız yok mu? <Link to="/kayit">Kayıt olun</Link>
-      </p>
+      {rol === 'uye' ? (
+        <p>
+          Hesabınız yok mu? <Link to="/kayit">Kayıt olun</Link>
+        </p>
+      ) : (
+        <p>Kütüphaneci hesabı kayıtla açılmaz, sistem kurulurken tanımlanır.</p>
+      )}
     </KapiDuzeni>
   );
 }
