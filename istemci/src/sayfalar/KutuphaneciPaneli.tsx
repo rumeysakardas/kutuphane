@@ -2,24 +2,24 @@ import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { Alan } from '../bilesenler/Alan';
 import { BildirimKutusu } from '../bilesenler/BildirimKutusu';
-import { KitapFormu } from '../bilesenler/KitapFormu';
 import { OduncTablosu } from '../bilesenler/OduncTablosu';
-import { Sayilar } from '../bilesenler/Sayilar';
 import { YuklemeDurumu } from '../bilesenler/YuklemeDurumu';
 import { useApi } from '../hooks/useApi';
 import { useIslem } from '../hooks/useIslem';
 import { useYukle } from '../hooks/useYukle';
 import { tarihBicimle } from '../tarih';
-import type { Kitap, Nusha, Odunc } from '../tipler';
+import type { Nusha, Odunc } from '../tipler';
 
 export function KutuphaneciPaneli() {
   const api = useApi();
-  const { bildirim, mesgul, calistir } = useIslem();
+  // Her formun sonucu kendi altında görünür
+  const verme = useIslem();
+  const iade = useIslem();
   const [yalnizGecikmis, setYalnizGecikmis] = useState(true);
-  // Kitap sayfasındaki "Ödünç ver" bağlantısı barkodu adreste taşır
+  // Kitap sayfasındaki bağlantılar barkodu adreste taşır
   const [parametreler] = useSearchParams();
   const [odunc, setOdunc] = useState({ barkod: parametreler.get('barkod') ?? '', uyeNo: '' });
-  const [iadeBarkodu, setIadeBarkodu] = useState('');
+  const [iadeBarkodu, setIadeBarkodu] = useState(parametreler.get('iade') ?? '');
   const gecikenler = useYukle<Odunc[]>('/oduncler?gecikmis=true&boyut=100');
   const aktifler = useYukle<Odunc[]>('/oduncler?aktif=true&boyut=100');
   const liste = yalnizGecikmis ? gecikenler : aktifler;
@@ -31,7 +31,7 @@ export function KutuphaneciPaneli() {
 
   async function oduncVer(e: FormEvent) {
     e.preventDefault();
-    const tamam = await calistir(async () => {
+    const tamam = await verme.calistir(async () => {
       // API nüsha kimliği ister; kütüphaneci ise barkodu bilir
       const [nusha] = await api<Nusha[]>(
         `/nushalar?${new URLSearchParams({ barkod: odunc.barkod.trim() })}`,
@@ -50,7 +50,7 @@ export function KutuphaneciPaneli() {
   }
 
   async function iadeAl(bul: () => Promise<Odunc>) {
-    const tamam = await calistir(async () => {
+    const tamam = await iade.calistir(async () => {
       const kayit = await bul();
       await api(`/oduncler/${kayit.id}/iade`, { metot: 'POST' });
       return `"${kayit.kitapBaslik}" (${kayit.barkod}) iade alındı.`;
@@ -72,30 +72,15 @@ export function KutuphaneciPaneli() {
 
   return (
     <>
-      <div className="bant sade">
+      <div className="sayfa-basi">
         <h1>Ödünç ve iade</h1>
-        <p>Barkodla ödünç verin, iade alın, gecikenleri izleyin</p>
+        <p>Barkodu okutun ya da yazın. Ödünç süresi 14 gün, üye başına en çok 3 kitap.</p>
       </div>
-      {gecikenler.veri && aktifler.veri && (
-        <Sayilar
-          kalemler={[
-            { ad: 'Ödünçteki kitap', sayi: aktifler.veri.length },
-            { ad: 'Geciken', sayi: gecikenler.veri.length, uyari: true },
-          ]}
-        />
-      )}
-      <BildirimKutusu bildirim={bildirim} />
 
-      <div className="izgara">
+      <div className="izgara banko">
         <section className="kart">
           <h2>Ödünç ver</h2>
           <form className="form" onSubmit={oduncVer}>
-            <Alan
-              etiket="Nüsha barkodu"
-              value={odunc.barkod}
-              degistir={(barkod) => setOdunc((o) => ({ ...o, barkod }))}
-              required
-            />
             <Alan
               etiket="Üye numarası"
               type="number"
@@ -104,25 +89,33 @@ export function KutuphaneciPaneli() {
               degistir={(uyeNo) => setOdunc((o) => ({ ...o, uyeNo }))}
               required
             />
-            <button disabled={mesgul}>Ödünç ver</button>
+            <Alan
+              etiket="Nüsha barkodu"
+              value={odunc.barkod}
+              degistir={(barkod) => setOdunc((o) => ({ ...o, barkod }))}
+              required
+            />
+            <button disabled={verme.mesgul}>Ödünç ver</button>
           </form>
+          <BildirimKutusu bildirim={verme.bildirim} />
         </section>
         <section className="kart">
           <h2>İade al</h2>
           <form className="form" onSubmit={barkodlaIade}>
             <Alan etiket="İade edilen barkod" value={iadeBarkodu} degistir={setIadeBarkodu} required />
-            <button disabled={mesgul}>İade al</button>
+            <button disabled={iade.mesgul}>İade al</button>
           </form>
+          <BildirimKutusu bildirim={iade.bildirim} />
         </section>
       </div>
 
       <section>
         <div className="etiketler" role="group" aria-label="Ödünç listesi">
           <button type="button" aria-pressed={yalnizGecikmis} onClick={() => setYalnizGecikmis(true)}>
-            Gecikenler
+            Gecikenler{gecikenler.veri && ` (${gecikenler.veri.length})`}
           </button>
           <button type="button" aria-pressed={!yalnizGecikmis} onClick={() => setYalnizGecikmis(false)}>
-            Tüm ödünçtekiler
+            Tüm ödünçtekiler{aktifler.veri && ` (${aktifler.veri.length})`}
           </button>
         </div>
         {liste.veri === null ? (
@@ -135,7 +128,7 @@ export function KutuphaneciPaneli() {
             oduncler={liste.veri}
             uyeGoster
             islem={(o) => (
-              <button type="button" className="ikincil" disabled={mesgul} onClick={() => iadeAl(async () => o)}>
+              <button type="button" className="ikincil" disabled={iade.mesgul} onClick={() => iadeAl(async () => o)}>
                 İade al
               </button>
             )}
@@ -143,19 +136,6 @@ export function KutuphaneciPaneli() {
         )}
       </section>
 
-      <details>
-        <summary>Yeni kitap ekle</summary>
-        <KitapFormu
-          mesgul={mesgul}
-          dugme="Kitabı ekle"
-          gonder={(veri) =>
-            calistir(async () => {
-              const kitap = await api<Kitap>('/kitaplar', { metot: 'POST', govde: veri });
-              return `"${kitap.baslik}" eklendi. Nüshalarını kitap sayfasından ekleyebilirsiniz.`;
-            })
-          }
-        />
-      </details>
     </>
   );
 }

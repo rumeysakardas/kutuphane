@@ -39,13 +39,13 @@ export function OduncKutusu({ kitap, yenile }: { kitap: KitapDetay; yenile: () =
           <Link to="/hesabim">Ödünçlerime git</Link>
         </p>
       ) : kitap.raftakiSayisi > 0 ? (
-        <button type="button" className="buyuk" disabled={mesgul} onClick={oduncAl}>
+        <button type="button" disabled={mesgul} onClick={oduncAl}>
           Ödünç al
         </button>
       ) : (
         <>
-          <p>Tüm nüshalar ödünçte. Sıraya girerseniz kitap iade edilince Ödünçlerim sayfanızda görürsünüz.</p>
-          <button type="button" className="buyuk" disabled={mesgul} onClick={rezerveEt}>
+          <p>Tüm nüshalar ödünçte. Sıraya girin, kitap iade edilince size haber verelim.</p>
+          <button type="button" disabled={mesgul} onClick={rezerveEt}>
             Rezerve et
           </button>
         </>

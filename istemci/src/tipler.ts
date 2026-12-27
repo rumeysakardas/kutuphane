@@ -18,6 +18,23 @@ export interface KitapGirdi {
 export interface Kitap extends KitapGirdi {
   id: number;
   raftakiSayisi: number;
+  yerNumarasi: string;
+  /** Web kapağının numarası; yoksa çizim kapak gösterilir. */
+  kapakNo: number | null;
+}
+
+/** Open Library arama sonucu. */
+export interface WebKitap {
+  baslik: string;
+  yazar: string;
+  isbn: string | null;
+  yayinYili: number | null;
+  kapakNo: number | null;
+}
+
+export interface Sinif {
+  kategori: string;
+  dewey: string;
 }
 
 export type NushaDurumu = 'rafta' | 'oduncte' | 'kayip';
@@ -40,6 +57,7 @@ export interface Odunc {
   kullaniciAdi: string;
   kitapId: number;
   kitapBaslik: string;
+  kapakNo: number | null;
   barkod: string;
   alisTarihi: string;
   sonIadeTarihi: string;

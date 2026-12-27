@@ -3,6 +3,7 @@ import { KorumaliRota } from './bilesenler/KorumaliRota';
 import { Yerlesim } from './bilesenler/Yerlesim';
 import { GirisSayfasi } from './sayfalar/GirisSayfasi';
 import { HesabimSayfasi } from './sayfalar/HesabimSayfasi';
+import { KitapEklemeSayfasi } from './sayfalar/KitapEklemeSayfasi';
 import { KatalogSayfasi } from './sayfalar/KatalogSayfasi';
 import { KayitSayfasi } from './sayfalar/KayitSayfasi';
 import { KitapDetaySayfasi } from './sayfalar/KitapDetaySayfasi';
@@ -29,6 +30,14 @@ export default function App() {
           element={
             <KorumaliRota rol="kutuphaneci">
               <KutuphaneciPaneli />
+            </KorumaliRota>
+          }
+        />
+        <Route
+          path="kutuphaneci/kitap-ekle"
+          element={
+            <KorumaliRota rol="kutuphaneci">
+              <KitapEklemeSayfasi />
             </KorumaliRota>
           }
         />

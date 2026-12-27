@@ -1,16 +1,14 @@
 import { Link } from 'react-router';
-import { useOturum } from '../context/oturum';
 import type { Kitap } from '../tipler';
 import { KitapKapagi } from './KitapKapagi';
+import { useKitapEylemi } from './kitapEylemi';
 
 export function KitapKarti({ kitap }: { kitap: Kitap }) {
-  const { kullanici } = useOturum();
-  const rafta = kitap.raftakiSayisi > 0;
-  const eylem = kullanici?.rol === 'kutuphaneci' ? 'Yönet' : rafta ? 'Ödünç al' : 'Sıraya gir';
+  const { eylem, rafta } = useKitapEylemi(kitap);
   const adres = `/kitaplar/${kitap.id}`;
   return (
     <article className="kitap">
-      <KitapKapagi baslik={kitap.baslik} yazar={kitap.yazar} />
+      <KitapKapagi {...kitap} kitapId={kitap.id} />
       <h3>
         <Link to={adres}>{kitap.baslik}</Link>
       </h3>

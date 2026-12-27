@@ -1,20 +1,14 @@
-import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router';
 import { KitapKapagi } from '../bilesenler/KitapKapagi';
 import { KitapKarti } from '../bilesenler/KitapKarti';
 import { KitapYonetimi } from '../bilesenler/KitapYonetimi';
+import { NushaTablosu } from '../bilesenler/NushaTablosu';
 import { OduncKutusu } from '../bilesenler/OduncKutusu';
 import { YuklemeDurumu } from '../bilesenler/YuklemeDurumu';
 import { useOturum } from '../context/oturum';
 import { useYukle } from '../hooks/useYukle';
 import { kapakSec } from '../kapaklar/kapakSec';
-import type { Kitap, KitapDetay, NushaDurumu } from '../tipler';
-
-const DURUMLAR: Record<NushaDurumu, { metin: string; sinif: string }> = {
-  rafta: { metin: 'Rafta', sinif: 'iyi' },
-  oduncte: { metin: 'Ödünçte', sinif: 'notr' },
-  kayip: { metin: 'Kayıp', sinif: 'kotu' },
-};
+import type { Kitap, KitapDetay } from '../tipler';
 
 export function KitapDetaySayfasi() {
   const { id } = useParams();
@@ -25,86 +19,65 @@ export function KitapDetaySayfasi() {
 
   const kategoriSorgusu = String(new URLSearchParams({ kategori: kitap.kategori }));
   const { zemin, yazi } = kapakSec(kitap.baslik);
-  const renkler = { '--kapak-zemin': zemin, '--kapak-yazi': yazi } as CSSProperties;
+  const raftaki = kitap.nushalar.find((n) => n.durum === 'rafta');
+  const rafta = kitap.raftakiSayisi > 0;
   return (
     <>
-      <div className="bant kunye" style={{ background: zemin, color: yazi, ...renkler }}>
-        <KitapKapagi baslik={kitap.baslik} yazar={kitap.yazar} />
+      <nav className="ekmek" aria-label="Konum">
+        <Link to="/">Katalog</Link>
+        <Link to={`/?${kategoriSorgusu}`}>{kitap.kategori}</Link>
+        <span aria-current="page">{kitap.baslik}</span>
+      </nav>
+      <div className="bant kunye" style={{ background: zemin, color: yazi }}>
+        <KitapKapagi {...kitap} kitapId={kitap.id} />
         <div className="kunye-metin">
           <h1>{kitap.baslik}</h1>
           <p>{kitap.yazar}</p>
-          <dl className="bilgiler">
-            <div>
-              <dt>Kategori</dt>
-              <dd>
-                <Link to={`/?${kategoriSorgusu}`}>{kitap.kategori}</Link>
-              </dd>
-            </div>
+          <dl className="kunye-listesi">
             <div>
               <dt>Yayın yılı</dt>
               <dd>{kitap.yayinYili}</dd>
             </div>
             <div>
+              <dt>Konu</dt>
+              <dd>{kitap.kategori}</dd>
+            </div>
+            <div>
               <dt>ISBN</dt>
               <dd>{kitap.isbn}</dd>
             </div>
-            <div>
-              <dt>Rafta</dt>
-              <dd>
-                {kitap.raftakiSayisi} / {kitap.nushalar.length} nüsha
-              </dd>
-            </div>
           </dl>
+        </div>
+        <aside className="odunc-kutusu" aria-label="Ödünç durumu">
+          <span className={`rozet ${rafta ? 'iyi' : 'notr'}`}>{rafta ? 'Rafta' : 'Rafta yok'}</span>
+          <p>
+            {kitap.raftakiSayisi} / {kitap.nushalar.length} nüsha rafta
+          </p>
+          <p>
+            Yer numarası <strong className="yer-no">{kitap.yerNumarasi}</strong>
+          </p>
           {kullanici?.rol === 'uye' && <OduncKutusu kitap={kitap} yenile={yenile} />}
-          {!kullanici && (
-            <Link className="dugme buyuk" to="/giris" state={{ nereden: `/kitaplar/${kitap.id}` }}>
-              {kitap.raftakiSayisi > 0 ? 'Ödünç almak için giriş yapın' : 'Sıraya girmek için giriş yapın'}
+          {kullanici?.rol === 'kutuphaneci' && rafta && (
+            <Link className="dugme" to={`/kutuphaneci?barkod=${raftaki?.barkod}`}>
+              Üyeye ödünç ver
             </Link>
           )}
-        </div>
+          {!kullanici && (
+            <Link className="dugme" to="/giris" state={{ nereden: `/kitaplar/${kitap.id}` }}>
+              {rafta ? 'Ödünç almak için giriş yapın' : 'Sıraya girmek için giriş yapın'}
+            </Link>
+          )}
+          <p className="ipucu">Ödünç süresi 14 gündür, bir kez 7 gün uzatılabilir.</p>
+        </aside>
       </div>
 
-      <section>
-        {kitap.nushalar.length === 0 ? (
-          <p className="bos">Bu kitabın henüz nüshası yok.</p>
-        ) : (
-          <div className="tablo-kap">
-            <table>
-              <caption>Nüshalar</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Barkod</th>
-                  <th scope="col">Durum</th>
-                  {kullanici?.rol === 'kutuphaneci' && <th scope="col">İşlem</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {kitap.nushalar.map((n) => (
-                  <tr key={n.id}>
-                    <td>{n.barkod}</td>
-                    <td>
-                      <span className={`rozet ${DURUMLAR[n.durum].sinif}`}>
-                        {DURUMLAR[n.durum].metin}
-                      </span>
-                    </td>
-                    {kullanici?.rol === 'kutuphaneci' && (
-                      <td>
-                        {n.durum === 'rafta' && (
-                          <Link className="dugme ikincil" to={`/kutuphaneci?barkod=${encodeURIComponent(n.barkod)}`}>
-                            Ödünç ver
-                          </Link>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {kullanici?.rol === 'kutuphaneci' && <KitapYonetimi kitap={kitap} yenile={yenile} />}
+      {kullanici?.rol === 'kutuphaneci' ? (
+        <KitapYonetimi kitap={kitap} yenile={yenile} />
+      ) : (
+        <section>
+          <NushaTablosu kitap={kitap} />
+        </section>
+      )}
       <BenzerKitaplar kitap={kitap} sorgu={kategoriSorgusu} />
     </>
   );

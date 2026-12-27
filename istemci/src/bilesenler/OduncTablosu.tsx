@@ -33,11 +33,13 @@ export function OduncTablosu({ baslik, oduncler, uyeGoster, islem }: OduncTablos
               <tr key={o.id} className={gecikmis ? 'gecikmis' : undefined}>
                 <td>
                   <div className="kitap-hucre">
-                    <KitapKapagi baslik={o.kitapBaslik} mini />
+                    <KitapKapagi baslik={o.kitapBaslik} kitapId={o.kitapId} kapakNo={o.kapakNo} mini />
                     <Link to={`/kitaplar/${o.kitapId}`}>{o.kitapBaslik}</Link>
                   </div>
                 </td>
-                <td>{o.barkod}</td>
+                <td>
+                  <code>{o.barkod}</code>
+                </td>
                 {uyeGoster && (
                   <td>
                     {o.kullaniciAdi} (no {o.kullaniciId})

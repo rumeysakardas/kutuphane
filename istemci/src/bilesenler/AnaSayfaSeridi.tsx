@@ -11,7 +11,7 @@ const ADIMLAR = [
   ['İade et', 'Kitabı süresi dolmadan getirin ya da 7 gün uzatın.'],
 ];
 
-/** Kataloğun üstündeki şerit: role göre ödünç işlemlerine götürür. */
+/** Ana sayfadaki şerit: role göre ödünç işlemlerine götürür. */
 export function AnaSayfaSeridi() {
   const { kullanici } = useOturum();
   if (kullanici?.rol === 'uye') return <UyeSeridi />;
@@ -44,7 +44,7 @@ function UyeSeridi() {
         <ul className="eldekiler" aria-label="Elinizdeki kitaplar">
           {eldekiler.map((o) => (
             <li key={o.id}>
-              <KitapKapagi baslik={o.kitapBaslik} mini />
+              <KitapKapagi baslik={o.kitapBaslik} kitapId={o.kitapId} kapakNo={o.kapakNo} mini />
               <span>
                 <strong>{o.kitapBaslik}</strong>
                 <br />

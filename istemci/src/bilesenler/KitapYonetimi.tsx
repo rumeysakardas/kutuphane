@@ -1,108 +1,134 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useApi } from '../hooks/useApi';
 import { useIslem } from '../hooks/useIslem';
 import type { KitapDetay, Nusha } from '../tipler';
-import { Alan } from './Alan';
 import { BildirimKutusu } from './BildirimKutusu';
 import { KitapFormu } from './KitapFormu';
+import { NushaTablosu } from './NushaTablosu';
+import { WebArama } from './WebArama';
 
 interface KitapYonetimiProps {
   kitap: KitapDetay;
   yenile: () => void;
 }
 
-/** Kitap ayrıntısının yalnız kütüphaneciye görünen bölümü. */
+/** Kitap sayfasının kütüphaneciye görünen bölümü: araç çubuğu, nüshalar, kayıt formu. */
 export function KitapYonetimi({ kitap, yenile }: KitapYonetimiProps) {
   const api = useApi();
   const git = useNavigate();
   const { bildirim, mesgul, calistir } = useIslem();
-  const [barkod, setBarkod] = useState('');
+  const [acik, setAcik] = useState<'duzenle' | 'kapak' | null>(null);
+  const yol = `/kitaplar/${kitap.id}`;
 
-  async function nushaEkle(e: FormEvent) {
-    e.preventDefault();
-    const tamam = await calistir(async () => {
-      await api(`/kitaplar/${kitap.id}/nushalar`, { metot: 'POST', govde: { barkod } });
-      return `${barkod} barkodlu nüsha eklendi.`;
-    });
-    if (tamam) {
-      setBarkod('');
-      yenile();
-    }
-  }
-
-  async function durumDegistir(nusha: Nusha) {
-    const durum = nusha.durum === 'kayip' ? 'rafta' : 'kayip';
-    const tamam = await calistir(async () => {
-      await api(`/nushalar/${nusha.id}`, { metot: 'PATCH', govde: { durum } });
-      return `${nusha.barkod} güncellendi.`;
-    });
+  async function yap(islem: () => Promise<string>) {
+    const tamam = await calistir(islem);
     if (tamam) yenile();
+    return tamam;
   }
 
-  async function nushaSil(nusha: Nusha) {
+  const nushaEkle = () =>
+    yap(async () => {
+      const nusha = await api<Nusha>(`${yol}/nushalar`, { metot: 'POST', govde: {} });
+      return `Nüsha eklendi, barkodu ${nusha.barkod}.`;
+    });
+
+  const durumDegistir = (nusha: Nusha) =>
+    yap(async () => {
+      const durum = nusha.durum === 'kayip' ? 'rafta' : 'kayip';
+      await api(`/nushalar/${nusha.id}`, { metot: 'PATCH', govde: { durum } });
+      return `${nusha.barkod} ${durum === 'kayip' ? 'kayıp işaretlendi' : 'rafa kondu'}.`;
+    });
+
+  function nushaSil(nusha: Nusha) {
     if (!window.confirm(`${nusha.barkod} ve ödünç geçmişi silinsin mi?`)) return;
-    const tamam = await calistir(async () => {
+    void yap(async () => {
       await api(`/nushalar/${nusha.id}`, { metot: 'DELETE' });
       return `${nusha.barkod} silindi.`;
     });
-    if (tamam) yenile();
   }
 
   async function kitapSil() {
     if (!window.confirm(`"${kitap.baslik}" ve tüm nüshaları silinsin mi?`)) return;
     const tamam = await calistir(async () => {
-      await api(`/kitaplar/${kitap.id}`, { metot: 'DELETE' });
+      await api(yol, { metot: 'DELETE' });
       return 'Kitap silindi.';
     });
     if (tamam) git('/');
   }
 
+  async function kapakSec(kapakNo: number | null) {
+    const tamam = await yap(async () => {
+      if (kapakNo === null) await api(`${yol}/kapak`, { metot: 'DELETE' });
+      else await api(`${yol}/kapak`, { metot: 'PUT', govde: { kapakNo } });
+      return 'Kapak değiştirildi.';
+    });
+    if (tamam) setAcik(null);
+  }
+
   return (
-    <section aria-labelledby="yonetim-baslik">
-      <h2 id="yonetim-baslik">Kitabı yönet</h2>
+    <section aria-label="Kitap yönetimi">
+      <div className="arac-cubugu">
+        <button type="button" disabled={mesgul} onClick={nushaEkle}>
+          Nüsha ekle
+        </button>
+        <button
+          type="button"
+          className="ikincil"
+          aria-expanded={acik === 'duzenle'}
+          onClick={() => setAcik(acik === 'duzenle' ? null : 'duzenle')}
+        >
+          Kaydı düzenle
+        </button>
+        <button
+          type="button"
+          className="ikincil"
+          aria-expanded={acik === 'kapak'}
+          onClick={() => setAcik(acik === 'kapak' ? null : 'kapak')}
+        >
+          Kapağı değiştir
+        </button>
+        <button type="button" className="tehlike sona" disabled={mesgul} onClick={kitapSil}>
+          Kitabı sil
+        </button>
+      </div>
       <BildirimKutusu bildirim={bildirim} />
 
-      <ul className="islem-listesi">
-        {kitap.nushalar
-          .filter((n) => n.durum !== 'oduncte')
-          .map((n) => (
-            <li key={n.id}>
-              <span>{n.barkod}</span>
-              <button type="button" className="ikincil" disabled={mesgul} onClick={() => durumDegistir(n)}>
-                {n.durum === 'kayip' ? 'Bulundu, rafa koy' : 'Kayıp işaretle'}
-              </button>
-              <button type="button" className="tehlike" disabled={mesgul} onClick={() => nushaSil(n)}>
-                Nüshayı sil
-              </button>
-            </li>
-          ))}
-      </ul>
-
-      <form className="form" onSubmit={nushaEkle}>
-        <Alan etiket="Yeni nüsha barkodu" value={barkod} degistir={setBarkod} required maxLength={40} />
-        <button disabled={mesgul}>Nüsha ekle</button>
-      </form>
-
-      <details>
-        <summary>Kitap bilgilerini düzenle</summary>
-        <KitapFormu
-          baslangic={kitap}
-          mesgul={mesgul}
-          dugme="Değişiklikleri kaydet"
-          gonder={async (veri) => {
-            const tamam = await calistir(async () => {
-              await api(`/kitaplar/${kitap.id}`, { metot: 'PUT', govde: veri });
-              return 'Kitap güncellendi.';
-            });
-            if (tamam) yenile();
-            return tamam;
-          }}
-        />
-      </details>
-      <button type="button" className="tehlike" disabled={mesgul} onClick={kitapSil}>
-        Kitabı sil
-      </button>
+      {acik === 'duzenle' && (
+        <div className="kart">
+          <h2>Kaydı düzenle</h2>
+          <KitapFormu
+            baslangic={kitap}
+            mesgul={mesgul}
+            dugme="Değişiklikleri kaydet"
+            gonder={async (veri) => {
+              const tamam = await yap(async () => {
+                await api(yol, { metot: 'PUT', govde: veri });
+                return 'Kitap güncellendi.';
+              });
+              if (tamam) setAcik(null);
+              return tamam;
+            }}
+          />
+        </div>
+      )}
+      {acik === 'kapak' && (
+        <div className="kart">
+          <h2>Kapağı değiştir</h2>
+          <WebArama
+            ilkMetin={kitap.baslik}
+            dugme="Bu kapağı kullan"
+            uygun={(k) => k.kapakNo !== null}
+            sec={(k) => void kapakSec(k.kapakNo)}
+          />
+          {kitap.kapakNo && (
+            <button type="button" className="ikincil" disabled={mesgul} onClick={() => kapakSec(null)}>
+              Çizim kapağa dön
+            </button>
+          )}
+        </div>
+      )}
+      <NushaTablosu kitap={kitap} mesgul={mesgul} durumDegistir={durumDegistir} sil={nushaSil} />
     </section>
   );
 }

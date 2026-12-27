@@ -1,12 +1,14 @@
-import { Link } from 'react-router';
+import { useEffect } from 'react';
+import { Link, useOutletContext } from 'react-router';
 import { BildirimKutusu } from '../bilesenler/BildirimKutusu';
 import { KayitTablosu } from '../bilesenler/KayitTablosu';
 import { OduncKarti } from '../bilesenler/OduncKarti';
 import { OduncTablosu } from '../bilesenler/OduncTablosu';
-import { Sayilar } from '../bilesenler/Sayilar';
+import { UyeKarti } from '../bilesenler/UyeKarti';
 import { YuklemeDurumu } from '../bilesenler/YuklemeDurumu';
 import { useOturum } from '../context/oturum';
 import { useApi } from '../hooks/useApi';
+import type { CanliBildirim } from '../hooks/useCanliBildirim';
 import { useIslem } from '../hooks/useIslem';
 import { useYukle } from '../hooks/useYukle';
 import { gecikmisMi, tarihBicimle } from '../tarih';
@@ -25,6 +27,12 @@ export function HesabimSayfasi() {
   const { bildirim, mesgul, calistir } = useIslem();
   const oduncler = useYukle<Odunc[]>('/oduncler/benim');
   const rezervasyonlar = useYukle<Rezervasyon[]>('/rezervasyonlar/benim');
+  // Canlı bildirim gelince rezervasyonun durumu da değişmiştir
+  const canliBildirim = useOutletContext<CanliBildirim | null>();
+  const rezervasyonlariYenile = rezervasyonlar.yenile;
+  useEffect(() => {
+    if (canliBildirim) rezervasyonlariYenile();
+  }, [canliBildirim, rezervasyonlariYenile]);
 
   async function uzat(odunc: Odunc) {
     const tamam = await calistir(async () => {
@@ -47,21 +55,15 @@ export function HesabimSayfasi() {
 
   return (
     <>
-      <div className="bant sade">
-        <h1>Ödünçlerim</h1>
-        <p>
-          {kullanici?.kullaniciAdi}, üye numaranız <strong>{kullanici?.id}</strong>
-        </p>
+      <div className="sayfa-basi yanli">
+        <div>
+          <h1>Ödünçlerim</h1>
+          <p>Kitapları son iade tarihine kadar kütüphaneye getirin. Bekleyeni olmayan kitabın süresi bir kez 7 gün uzar.</p>
+        </div>
+        {kullanici && (
+          <UyeKarti kullanici={kullanici} elinde={aktifler.length} geciken={aktifler.filter(gecikmisMi).length} />
+        )}
       </div>
-      {oduncler.veri && rezervasyonlar.veri && (
-        <Sayilar
-          kalemler={[
-            { ad: 'Elimdeki kitap', sayi: aktifler.length },
-            { ad: 'Geciken', sayi: aktifler.filter(gecikmisMi).length, uyari: true },
-            { ad: 'Sıradaki rezervasyon', sayi: rezervasyonlar.veri.filter((r) => r.durum === 'bekliyor' || r.durum === 'hazir').length },
-          ]}
-        />
-      )}
       <BildirimKutusu bildirim={bildirim} />
 
       <section>

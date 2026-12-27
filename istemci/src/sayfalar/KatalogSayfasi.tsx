@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Alan } from '../bilesenler/Alan';
 import { AnaSayfaSeridi } from '../bilesenler/AnaSayfaSeridi';
+import { AramaFormu } from '../bilesenler/AramaFormu';
 import { KitapKapagi } from '../bilesenler/KitapKapagi';
 import { KitapKarti } from '../bilesenler/KitapKarti';
+import { KitapSatiri } from '../bilesenler/KitapSatiri';
 import { YuklemeDurumu } from '../bilesenler/YuklemeDurumu';
 import { useYukle } from '../hooks/useYukle';
 import type { Kitap } from '../tipler';
@@ -24,12 +24,15 @@ export function KatalogSayfasi() {
   const [parametreler, setParametreler] = useSearchParams();
   const kategori = parametreler.get('kategori') ?? '';
   const q = parametreler.get('q') ?? '';
+  const rafta = parametreler.get('rafta') === '1';
+  const liste = parametreler.get('gorunum') === 'liste';
   const sayfa = Math.max(1, Math.trunc(Number(parametreler.get('sayfa'))) || 1);
 
   // URLSearchParams "&" gibi karakterleri doğru kodlar
   const suzgec = new URLSearchParams();
   if (kategori) suzgec.set('kategori', kategori);
   if (q) suzgec.set('q', q);
+  if (rafta) suzgec.set('rafta', 'true');
   const sorgu = new URLSearchParams(suzgec);
   sorgu.set('sayfa', String(sayfa));
   sorgu.set('boyut', String(BOYUT));
@@ -39,45 +42,71 @@ export function KatalogSayfasi() {
   const sonSayfa = Math.max(1, Math.ceil((sayi.veri?.toplam ?? 0) / BOYUT));
   const kategoriler = useYukle<string[]>('/kitaplar/kategoriler');
 
-  function suz(yeni: { kategori?: string; q?: string; sayfa?: number }) {
-    const sonraki = { kategori, q, sayfa: 1, ...yeni };
+  function suz(yeni: { kategori?: string; q?: string; rafta?: boolean; liste?: boolean; sayfa?: number }) {
+    const sonraki = { kategori, q, rafta, liste, sayfa: 1, ...yeni };
     const p = new URLSearchParams();
     if (sonraki.kategori) p.set('kategori', sonraki.kategori);
     if (sonraki.q) p.set('q', sonraki.q);
+    if (sonraki.rafta) p.set('rafta', '1');
+    if (sonraki.liste) p.set('gorunum', 'liste');
     if (sonraki.sayfa > 1) p.set('sayfa', String(sonraki.sayfa));
     setParametreler(p);
   }
 
   return (
     <>
-      <div className="bant vitrin">
-        <div className="vitrin-metin">
-          <h1>Hangi kitabı arıyorsunuz?</h1>
-          <p>Kampüs kütüphanesindeki kitaplara göz atın, rafta olup olmadığını görün, rafta yoksa sıraya girin.</p>
-          {/* key: URL değişince (geri tuşu gibi) kutu da güncellenir */}
+      {q ? (
+        <div className="bant dar">
           <AramaFormu key={q} ilkDeger={q} ara={(metin) => suz({ q: metin })} />
         </div>
-        <div className="raf">
-          {VITRIN.map(([baslik, yazar]) => (
-            <Link key={baslik} to={`/?${new URLSearchParams({ q: baslik })}`} aria-label={baslik}>
-              <KitapKapagi baslik={baslik} yazar={yazar} />
-            </Link>
-          ))}
-        </div>
-      </div>
-      <AnaSayfaSeridi />
+      ) : (
+        <>
+          <div className="bant vitrin">
+            <div className="vitrin-metin">
+              <h1>Hangi kitabı arıyorsunuz?</h1>
+              <AramaFormu ilkDeger="" ara={(metin) => suz({ q: metin })} />
+              <p>Rafta olan kitabı hemen ödünç alın, rafta yoksa sıraya girin.</p>
+            </div>
+            <div className="raf">
+              {VITRIN.map(([baslik, yazar]) => (
+                <Link key={baslik} to={`/?${new URLSearchParams({ q: baslik })}`} aria-label={baslik}>
+                  <KitapKapagi baslik={baslik} yazar={yazar} />
+                </Link>
+              ))}
+            </div>
+          </div>
+          <AnaSayfaSeridi />
+        </>
+      )}
 
-      <div className="etiketler" role="group" aria-label="Kategori">
-        {['', ...(kategoriler.veri ?? [])].map((k) => (
-          <button key={k} type="button" aria-pressed={k === kategori} onClick={() => suz({ kategori: k })}>
-            {k || 'Tümü'}
-          </button>
-        ))}
-      </div>
-      <div className="liste-ust">
-        <h2>{q ? `“${q}” için sonuçlar` : kategori || 'Tüm kitaplar'}</h2>
-        {sayi.veri && <p>{sayi.veri.toplam} kitap</p>}
-      </div>
+      <div className="katalog">
+        <aside aria-label="Süzgeçler">
+          <label className="onay">
+            <input type="checkbox" checked={rafta} onChange={(e) => suz({ rafta: e.target.checked })} />
+            Yalnız rafta olanlar
+          </label>
+          <h2>Konular</h2>
+          <div className="konular" role="group" aria-label="Kategori">
+            {['', ...(kategoriler.veri ?? [])].map((k) => (
+              <button key={k} type="button" aria-pressed={k === kategori} onClick={() => suz({ kategori: k })}>
+                {k || 'Tümü'}
+              </button>
+            ))}
+          </div>
+        </aside>
+        <div>
+          <div className="liste-ust">
+            <h2>{q ? `“${q}” için sonuçlar` : kategori || 'Tüm kitaplar'}</h2>
+            {sayi.veri && <p>{sayi.veri.toplam} kitap</p>}
+            <div className="gorunum" role="group" aria-label="Görünüm">
+              <button type="button" aria-pressed={!liste} onClick={() => suz({ liste: false, sayfa })}>
+                Kapaklar
+              </button>
+              <button type="button" aria-pressed={liste} onClick={() => suz({ liste: true, sayfa })}>
+                Liste
+              </button>
+            </div>
+          </div>
 
       {kitaplar.veri === null ? (
         <YuklemeDurumu {...kitaplar} />
@@ -86,10 +115,10 @@ export function KatalogSayfasi() {
           {kitaplar.veri.length === 0 ? (
             <p className="bos">Bu ölçütlere uyan kitap bulunamadı.</p>
           ) : (
-            <div className="kitaplar">
-              {kitaplar.veri.map((k) => (
-                <KitapKarti key={k.id} kitap={k} />
-              ))}
+            <div className={liste ? 'kitap-listesi' : 'kitaplar'}>
+              {kitaplar.veri.map((k) =>
+                liste ? <KitapSatiri key={k.id} kitap={k} /> : <KitapKarti key={k.id} kitap={k} />,
+              )}
             </div>
           )}
           <nav className="sayfalar" aria-label="Sayfalar">
@@ -110,20 +139,8 @@ export function KatalogSayfasi() {
           </nav>
         </>
       )}
+        </div>
+      </div>
     </>
-  );
-}
-
-function AramaFormu({ ilkDeger, ara }: { ilkDeger: string; ara: (q: string) => void }) {
-  const [metin, setMetin] = useState(ilkDeger);
-  function gonder(e: FormEvent) {
-    e.preventDefault();
-    ara(metin.trim());
-  }
-  return (
-    <form role="search" className="arama" onSubmit={gonder}>
-      <Alan etiket="Başlık ya da yazar" type="search" value={metin} degistir={setMetin} maxLength={100} />
-      <button>Ara</button>
-    </form>
   );
 }

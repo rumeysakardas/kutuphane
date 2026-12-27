@@ -10,7 +10,7 @@ export function OduncKarti({ odunc, children }: { odunc: Odunc; children?: React
   const kalan = kalanGun(odunc);
   return (
     <article className={gecikmis ? 'odunc-karti gecikmis' : 'odunc-karti'}>
-      <KitapKapagi baslik={odunc.kitapBaslik} />
+      <KitapKapagi baslik={odunc.kitapBaslik} kitapId={odunc.kitapId} kapakNo={odunc.kapakNo} />
       <div>
         <h3>
           <Link to={`/kitaplar/${odunc.kitapId}`}>{odunc.kitapBaslik}</Link>
