@@ -50,9 +50,26 @@ Uygulama: http://localhost:5173, API belgesi: http://localhost:8000/docs
 |---|---|---|
 | Kütüphaneci | kutuphaneci | kutup12345 |
 | Üye (gecikmiş ödüncü var) | ayse | ayse12345 |
-| Üye (bekleyen rezervasyonu var) | mehmet | mehmet12345 |
+| Üye (sırada bekliyor, bir kitabı ayrıldı) | zeynep | zeynep12345 |
+| Üye (3 kitapla limiti dolu) | elif | elif12345 |
+| Yeni üye (kaydı yok) | can | can12345 |
 
 Giriş sayfasında önce "Üye" ya da "Kütüphaneci" seçilir.
+
+### Örnek verideki durumlar
+
+| Durum | Nerede görülür |
+|---|---|
+| Gecikmiş ödünç | `ayse`, Temiz Kod (6 gün) |
+| Rafta yok, sırada iki kişi var | Temiz Kod: önce `zeynep`, sonra `elif` |
+| İade edildi, sıradaki üyeye ayrıldı | Kuyucaklı Yusuf: `zeynep` alabilir, `can` alırsa 409 |
+| Süresi uzatılmış ödünç | `zeynep`, Küçük Prens |
+| Son günü yaklaşan ödünç | `elif`, Saatleri Ayarlama Enstitüsü |
+| Ödünç limiti dolu | `elif`: dördüncü kitap 409 döner |
+| Zamanında ve geç iade | `ayse`, Huzur; `zeynep`, Suç ve Ceza |
+| İptal edilmiş rezervasyon | `ayse`, Dönüşüm |
+| Kayıp nüsha | İnce Memed (1/2), Otuz Beş Yaş (tek nüsha) |
+| Nüshası olmayan kitap | Türlerin Kökeni |
 
 ### Testler
 
@@ -88,7 +105,7 @@ npm run build
 
 ## Ödünç akışı nasıl denenir
 
-1. `mehmet` ile girin, rafta olan bir kitabı açıp "Ödünç al" düğmesine basın: kitap hemen 14 günlüğüne sizindir.
+1. `can` ile girin, rafta olan bir kitabı açıp "Ödünç al" düğmesine basın: kitap hemen 14 günlüğüne sizindir.
 2. "Ödünçlerim" sayfasında kalan günü görün.
 3. `kutuphaneci` ile girin, "Ödünç ve iade" sayfasında kitabı iade alın.
 

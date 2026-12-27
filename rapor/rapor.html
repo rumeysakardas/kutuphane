@@ -109,7 +109,7 @@ istemci/src/  api/  context/  hooks/  bilesenler/  kapaklar/  sayfalar/</pre>
 <figure><img src="ekranlar/13-kitap-ekle.png"><figcaption>Şekil 7. Yeni kitap: bilgi ve kapak web’den gelir.</figcaption></figure>
 
 <h2 style="break-before:page">8. Test özeti</h2>
-<p>61 pytest testinin tamamı geçmektedir. TypeScript tip denetimi (<code>npx tsc --noEmit</code>) ve derleme hatasızdır.</p>
+<p>63 pytest testinin tamamı geçmektedir. TypeScript tip denetimi (<code>npx tsc --noEmit</code>) ve derleme hatasızdır.</p>
 <table><tr><th>Dosya<th>Test<th>Kapsam
 <tr><td>test_auth.py<td>6<td>Kayıt, giriş, bozuk ve süresi dolmuş token
 <tr><td>test_kitaplar.py<td>13<td>Katalog, yetki (401/403), benzersizlik, süzgeç, sayfalama, arama
@@ -119,11 +119,12 @@ istemci/src/  api/  context/  hooks/  bilesenler/  kapaklar/  sayfalar/</pre>
 <tr><td>test_guvenlik.py<td>4<td>Hatalı giriş sınırı, sürenin dolması, güvenlik başlıkları
 <tr><td>test_kunye.py<td>5<td>Barkod ve denetim rakamı, yer numarası, sıranın ilerlemesi
 <tr><td>test_web_katalog.py<td>7<td>Web araması (sahte cevapla), yetki, kapak saklama, 502
+<tr><td>test_tohum.py<td>2<td>Örnek verinin tutarlılığı ve her durumu içermesi
 <tr><td>test_saglik.py<td>1<td>Sunucunun açılması</table>
 
 <h2>9. Kaynaklar ve YZ kullanımı</h2>
 <p>Kaynaklar: IST4017 ders notları ve dönem projesi belgesi; kitap verisi ve kapaklar için Open Library.</p>
 <table><tr><th>Araç<th>Ne için?<th>Etkilenen dosyalar<th>Nasıl doğrulandı?
-<tr><td>Claude (Claude Code)<td>Proje iskeleti, sunucu ve istemci kodunun yazımı<td>sunucu/app, istemci/src<td>61 pytest testi, tip denetimi, tarayıcıda uçtan uca deneme
+<tr><td>Claude (Claude Code)<td>Proje iskeleti, sunucu ve istemci kodunun yazımı<td>sunucu/app, istemci/src<td>63 pytest testi, tip denetimi, tarayıcıda uçtan uca deneme
 <tr><td>Claude (Claude Code)<td>Testlerin, README’nin ve bu raporun taslağı<td>sunucu/testler, README.md, rapor<td>Testler çalıştırıldı</table>
 </html>
