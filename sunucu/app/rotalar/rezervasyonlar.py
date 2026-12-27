@@ -1,9 +1,8 @@
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.bagimliliklar import uye_gerekli
-from app.canli_bildirim import hazir_bildir
 from app.kutuphane_servisi import KutuphaneServisi
 from app.modeller import RezervasyonCikti, RezervasyonGirdi
 from app.orm_modeller import Kullanici, Rezervasyon
@@ -36,10 +35,7 @@ def rezervasyonlarim(
 @router.delete("/{rez_id}", status_code=204)
 def rezervasyon_iptal(
     rez_id: int,
-    arka_plan: BackgroundTasks,
     uye: Kullanici = Depends(uye_gerekli),
     db: Session = Depends(get_db),
 ) -> None:
-    servis = KutuphaneServisi(db)
-    servis.rezervasyon_iptal(rez_id, uye.id)
-    hazir_bildir(servis, arka_plan)
+    KutuphaneServisi(db).rezervasyon_iptal(rez_id, uye.id)

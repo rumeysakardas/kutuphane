@@ -44,7 +44,7 @@ export function OduncKutusu({ kitap, yenile }: { kitap: KitapDetay; yenile: () =
         </button>
       ) : (
         <>
-          <p>Tüm nüshalar ödünçte. Sıraya girin, kitap iade edilince size haber verelim.</p>
+          <p>Tüm nüshalar ödünçte. Sıraya girin, sıranız gelince Ödünçlerim sayfanızda görürsünüz.</p>
           <button type="button" disabled={mesgul} onClick={rezerveEt}>
             Rezerve et
           </button>

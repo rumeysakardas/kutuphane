@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import { Link, useOutletContext } from 'react-router';
+import { Link } from 'react-router';
 import { BildirimKutusu } from '../bilesenler/BildirimKutusu';
 import { KayitTablosu } from '../bilesenler/KayitTablosu';
 import { OduncKarti } from '../bilesenler/OduncKarti';
@@ -8,7 +7,6 @@ import { UyeKarti } from '../bilesenler/UyeKarti';
 import { YuklemeDurumu } from '../bilesenler/YuklemeDurumu';
 import { useOturum } from '../context/oturum';
 import { useApi } from '../hooks/useApi';
-import type { CanliBildirim } from '../hooks/useCanliBildirim';
 import { useIslem } from '../hooks/useIslem';
 import { useYukle } from '../hooks/useYukle';
 import { gecikmisMi, tarihBicimle } from '../tarih';
@@ -27,12 +25,6 @@ export function HesabimSayfasi() {
   const { bildirim, mesgul, calistir } = useIslem();
   const oduncler = useYukle<Odunc[]>('/oduncler/benim');
   const rezervasyonlar = useYukle<Rezervasyon[]>('/rezervasyonlar/benim');
-  // Canlı bildirim gelince rezervasyonun durumu da değişmiştir
-  const canliBildirim = useOutletContext<CanliBildirim | null>();
-  const rezervasyonlariYenile = rezervasyonlar.yenile;
-  useEffect(() => {
-    if (canliBildirim) rezervasyonlariYenile();
-  }, [canliBildirim, rezervasyonlariYenile]);
 
   async function uzat(odunc: Odunc) {
     const tamam = await calistir(async () => {

@@ -1,10 +1,9 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import Select, func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.bagimliliklar import kutuphaneci_gerekli
-from app.canli_bildirim import hazir_bildir
 from app.kunye import SINIFLAR, barkod_uret
 from app.kutuphane_servisi import KutuphaneServisi
 from app.modeller import (
@@ -219,14 +218,10 @@ def kitap_sil(kitap: Kitap = Depends(kitap_bul), db: Session = Depends(get_db)) 
 )
 def nusha_ekle(
     veri: NushaGirdi,
-    arka_plan: BackgroundTasks,
     kitap: Kitap = Depends(kitap_bul),
     db: Session = Depends(get_db),
 ):
-    servis = KutuphaneServisi(db)
-    nusha = servis.nusha_ekle(kitap.id, veri.barkod)
-    hazir_bildir(servis, arka_plan)
-    return nusha
+    return KutuphaneServisi(db).nusha_ekle(kitap.id, veri.barkod)
 
 
 @router.get(
@@ -242,14 +237,10 @@ def nusha_ara(barkod: str, db: Session = Depends(get_db)):
 )
 def nusha_guncelle(
     veri: NushaGuncelle,
-    arka_plan: BackgroundTasks,
     nusha: Nusha = Depends(nusha_bul),
     db: Session = Depends(get_db),
 ):
-    servis = KutuphaneServisi(db)
-    nusha = servis.nusha_durumu(nusha, veri.durum)
-    hazir_bildir(servis, arka_plan)
-    return nusha
+    return KutuphaneServisi(db).nusha_durumu(nusha, veri.durum)
 
 
 @router.delete(

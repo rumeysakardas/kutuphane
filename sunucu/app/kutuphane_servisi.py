@@ -24,7 +24,6 @@ AKTIF_REZERVASYON = ("bekliyor", "hazir")
 class KutuphaneServisi:
     def __init__(self, db: Session) -> None:
         self.db = db
-        self.hazir_olan: Rezervasyon | None = None  # bildirim gönderilecek kayıt
 
     def _yazma_kilidi(self) -> None:
         self.db.execute(text("BEGIN IMMEDIATE"))
@@ -49,7 +48,6 @@ class KutuphaneServisi:
         bekleyenler = self._bekleyenler(kitap_id)
         if bekleyenler:
             bekleyenler[0].durum = "hazir"
-            self.hazir_olan = bekleyenler[0]
 
     def _aktif_rezervasyon(self, kitap_id: int, uye_id: int) -> Rezervasyon | None:
         stmt = select(Rezervasyon).where(

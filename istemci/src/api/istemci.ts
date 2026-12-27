@@ -1,13 +1,6 @@
 // Tüm sunucu istekleri buradan geçer: adres, token ve hata çevirisi tek yerde.
 const TABAN_ADRES = import.meta.env.VITE_API_ADRESI ?? 'http://localhost:8000';
 
-/** Taban adres "/api" gibi göreli de olabilir (Docker kurulumu). */
-export function wsAdresi(): string {
-  const adres = new URL(`${TABAN_ADRES}/ws`, window.location.href);
-  adres.protocol = adres.protocol === 'https:' ? 'wss:' : 'ws:';
-  return adres.href;
-}
-
 export function kapakAdresi(kitapId: number, kapakNo: number): string {
   return `${TABAN_ADRES}/kitaplar/${kitapId}/kapak?v=${kapakNo}`;
 }

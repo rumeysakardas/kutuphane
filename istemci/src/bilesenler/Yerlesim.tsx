@@ -1,13 +1,11 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useOturum } from '../context/oturum';
-import { useCanliBildirim } from '../hooks/useCanliBildirim';
 import { AramaFormu } from './AramaFormu';
 
 export function Yerlesim() {
   const { kullanici, cikisYap } = useOturum();
   const git = useNavigate();
   const { pathname } = useLocation();
-  const { bildirim, kapat } = useCanliBildirim();
   // Ana sayfanın kendi arama kutusu var; giriş ve kayıtta arama gerekmez
   const aramaGoster = !['/', '/giris', '/kayit'].includes(pathname);
 
@@ -52,22 +50,8 @@ export function Yerlesim() {
         </nav>
       </header>
       <main>
-        <Outlet context={bildirim} />
+        <Outlet />
       </main>
-      <div className="canli" role="status">
-        {bildirim && (
-          <div>
-            <strong>Sıranız geldi</strong>
-            <p>“{bildirim.kitapBaslik}” iade edildi ve sizin için ayrıldı.</p>
-            <Link className="dugme" to={`/kitaplar/${bildirim.kitapId}`} onClick={kapat}>
-              Kitaba git
-            </Link>
-            <button type="button" className="metin" onClick={kapat}>
-              Kapat
-            </button>
-          </div>
-        )}
-      </div>
       <footer className="alt">
         <p>
           <strong>Kampüs Kütüphanesi</strong>
